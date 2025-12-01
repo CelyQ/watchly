@@ -5,6 +5,10 @@ export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
   },
-  client: {},
-  experimental__runtimeEnv: {}
+  client: {
+    NEXT_PUBLIC_APP_URL: z.string(),
+  },
+  experimental__runtimeEnv: {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  }
 });
