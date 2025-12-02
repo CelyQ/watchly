@@ -75,14 +75,18 @@ export function Nav() {
     },
   ];
 
-  const menuItems = [
+  const menuItems: Array<{
+    href: "/" | "/progress" | "/liked";
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     { href: "/", label: "Discover", icon: Compass },
     { href: "/progress", label: "Progress", icon: Clock },
     { href: "/liked", label: "Liked", icon: Heart },
   ];
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="container mx-auto px-4">
         {/* Mobile Layout: Centered search & hamburger */}
         <div className="flex md:hidden items-center justify-between gap-2 py-3">
@@ -136,7 +140,9 @@ export function Nav() {
                     key={item.href}
                     href={item.href}
                     className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
-                      isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                      isActive
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -187,7 +193,9 @@ export function Nav() {
                     href={item.href}
                     onClick={() => setIsMenuOpen(false)}
                     className={`flex items-center gap-3 px-4 py-2 rounded-md transition-colors ${
-                      isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                      isActive
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -202,4 +210,3 @@ export function Nav() {
     </nav>
   );
 }
-

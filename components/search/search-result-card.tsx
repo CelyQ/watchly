@@ -47,13 +47,44 @@ export function SearchResultCard({ result }: { result: SearchResult }) {
 
   // Use IMDB ID if available, otherwise fallback to TMDB ID (will need to handle this in detail page)
   const mediaId = imdbId || result.id.toString();
-  const href = imdbId ? `/media/${result.media_type}/${imdbId}` : `#`;
+
+  // Don't render link if IMDB ID is not available yet
+  if (!imdbId && isLoadingImdbId) {
+    return (
+      <div className="group shrink-0 space-y-2 cursor-not-allowed opacity-50">
+        <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-muted">
+          {posterUrl ? (
+            <Image
+              src={posterUrl}
+              alt={title}
+              fill
+              className="object-cover"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, (max-width: 1280px) 20vw, 192px"
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">No Image</div>
+          )}
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-medium text-sm line-clamp-2">{title}</h3>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>{result.media_type === "movie" ? "Movie" : "TV"}</span>
+            {result.release_date || result.first_air_date ? (
+              <span>• {new Date(result.release_date || result.first_air_date!).getFullYear()}</span>
+            ) : null}
+            {result.vote_average > 0 && <span>• {result.vote_average.toFixed(1)} ⭐</span>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!imdbId) {
+    return null; // Don't render if no IMDB ID available
+  }
 
   return (
-    <Link
-      href={href}
-      className={`group shrink-0 space-y-2 cursor-pointer block ${!imdbId && isLoadingImdbId ? "pointer-events-none opacity-50" : ""}`}
-    >
+    <Link href={`/media/${result.media_type}/${imdbId}`} className="group shrink-0 space-y-2 cursor-pointer block">
       <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-muted">
         {posterUrl ? (
           <Image
@@ -68,9 +99,7 @@ export function SearchResultCard({ result }: { result: SearchResult }) {
         )}
       </div>
       <div className="space-y-1">
-        <h3 className="font-medium text-sm line-clamp-2 group-hover:text-primary transition-colors">
-          {title}
-        </h3>
+        <h3 className="font-medium text-sm line-clamp-2 group-hover:text-primary transition-colors">{title}</h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>{result.media_type === "movie" ? "Movie" : "TV"}</span>
           {result.release_date || result.first_air_date ? (
@@ -82,4 +111,3 @@ export function SearchResultCard({ result }: { result: SearchResult }) {
     </Link>
   );
 }
-

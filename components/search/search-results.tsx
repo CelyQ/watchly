@@ -34,7 +34,7 @@ async function fetchSearchResults(query: string, page: number = 1) {
 
   // Filter to only movies and TV shows, and map to a consistent format
   const results: SearchResult[] = data.results
-    .filter((item): item is SearchResult => item.media_type === "movie" || item.media_type === "tv")
+    .filter(item => item.media_type === "movie" || item.media_type === "tv")
     .map(item => ({
       id: item.id,
       media_type: item.media_type,
@@ -174,4 +174,3 @@ export function SearchResults({ query }: { query: string }) {
     </div>
   );
 }
-
