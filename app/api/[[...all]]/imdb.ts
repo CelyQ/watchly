@@ -2,7 +2,7 @@ import { env } from "@/env";
 import { Elysia, t } from "elysia";
 import { cacheControl, CacheControl } from "elysiajs-cdn-cache";
 
-async function fetchFromImdbApi(limit: number, mediaType: string) {
+async function getMostPopular(limit: number, mediaType: string) {
   const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-most-popular`);
   url.searchParams.set("limit", limit.toString());
   url.searchParams.set("topMeterTitlesType", mediaType.toUpperCase());
@@ -29,7 +29,7 @@ export const imdbApi = new Elysia({ prefix: "/imdb" }).use(cacheControl("Cache-C
   async ({ query, cacheControl }) => {
     const { limit, mediaType = "all" } = query;
 
-    const data = await fetchFromImdbApi(limit ?? 20, mediaType);
+    const data = await getMostPopular(limit ?? 20, mediaType);
 
     // Set cache headers using elysiajs-cdn-cache
     cacheControl.set(
