@@ -27,9 +27,9 @@ async function fetchFromImdbApi(limit: number, mediaType: string) {
 export const imdbApi = new Elysia({ prefix: "/imdb" }).use(cacheControl("Cache-Control", "CDN-Cache-Control")).get(
   "/getMostPopular",
   async ({ query, cacheControl }) => {
-    const { limit = 20, mediaType = "all" } = query;
+    const { limit, mediaType = "all" } = query;
 
-    const data = await fetchFromImdbApi(limit, mediaType);
+    const data = await fetchFromImdbApi(limit ?? 20, mediaType);
 
     // Set cache headers using elysiajs-cdn-cache
     cacheControl.set(

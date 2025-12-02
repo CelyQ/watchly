@@ -9,16 +9,21 @@ const PAGE_SIZE = 20;
 const MAX_ITEMS = 100;
 
 async function fetchMedia(mediaType: "tv" | "movie", pageParam: number = 0) {
-  // Request only what we need for this page to avoid fetching all items at once
-  const limit = PAGE_SIZE;
+  // Request incrementally more items: page 0 = 20, page 1 = 40, page 2 = 60, etc.
+  // This ensures we get new items each time since the API returns top N items
+  const totalNeeded = Math.min((pageParam + 1) * PAGE_SIZE, MAX_ITEMS);
   const response = await api.imdb.getMostPopular.get({
-    query: { mediaType, limit },
+    query: { mediaType, limit: totalNeeded },
   });
   const responseData = (response as any).data || response;
-  const edges = responseData?.data?.topMeterTitles?.edges || [];
+  const allEdges = responseData?.data?.topMeterTitles?.edges || [];
+
+  // Get only the new items for this page (slice from previous total)
+  const previousTotal = pageParam * PAGE_SIZE;
+  const edges = allEdges.slice(previousTotal, previousTotal + PAGE_SIZE);
 
   // Check if we have more items available
-  const hasMore = edges.length === PAGE_SIZE && (pageParam + 1) * PAGE_SIZE < MAX_ITEMS;
+  const hasMore = totalNeeded < MAX_ITEMS && edges.length > 0 && allEdges.length >= totalNeeded;
 
   return { edges, hasMore };
 }
