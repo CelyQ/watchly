@@ -4,6 +4,7 @@ import { z } from "zod";
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
+    BETTER_AUTH_SECRET: z.string(),
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.string(),
