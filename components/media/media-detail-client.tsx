@@ -979,7 +979,6 @@ export function MediaDetailClient({ id }: { id: string }) {
                     <SeasonCard
                       key={seasonId}
                       seasonNumber={seasonNumber}
-                      seasonId={seasonId}
                       imdbId={id}
                       episodeCount={season.episodes?.length}
                     />
