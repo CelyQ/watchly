@@ -8,7 +8,7 @@ export const imdbApi = new Elysia({ prefix: "/imdb" }).get(
 
     const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-most-popular`);
     url.searchParams.set("limit", limit?.toString() ?? "20");
-    url.searchParams.set("topMeterTitlesType", mediaType.toLocaleUpperCase());
+    url.searchParams.set("topMeterTitlesType", (mediaType ?? "all").toUpperCase());
 
     const response = await fetch(url, {
       method: "GET",
@@ -25,7 +25,7 @@ export const imdbApi = new Elysia({ prefix: "/imdb" }).get(
   {
     query: t.Object({
       limit: t.Optional(t.Number({ default: 20, minimum: 1 })),
-      mediaType: t.Union([t.Literal("movie"), t.Literal("tv"), t.Literal("all")], { default: "all" }),
+      mediaType: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv"), t.Literal("all")], { default: "all" })),
     }),
   },
 );

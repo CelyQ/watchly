@@ -1,16 +1,10 @@
-import { api } from "@/lib/eden";
+import { MediaListWithSuspense } from "../components/media/media-list";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const start = Date.now();
-  const message = await api.get();
-  const end = Date.now();
-  const elapsed = end - start;
-
+export default function Home() {
   return (
-    <div>
-      {message.data} {elapsed}ms
+    <div className="min-h-screen bg-background p-4">
+      <MediaListWithSuspense mediaType="tv" title="Popular TV Shows" />
+      <MediaListWithSuspense mediaType="movie" title="Popular Movies" />
     </div>
   );
 }
