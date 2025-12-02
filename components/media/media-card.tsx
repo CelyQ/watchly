@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export function MediaCard({ item, type, priority = false }: { item: any; type: "tv" | "movie"; priority?: boolean }) {
   const media = item.node;
@@ -8,7 +9,7 @@ export function MediaCard({ item, type, priority = false }: { item: any; type: "
   const rank = media.meterRanking?.currentRank;
 
   return (
-    <div key={media.id} className="shrink-0 w-48 space-y-2 group cursor-pointer">
+    <Link href={`/media/${type}/${media.id}`} className="shrink-0 w-48 space-y-2 group cursor-pointer block">
       <div className="relative aspect-2/3 overflow-hidden rounded-lg bg-muted">
         {imageUrl ? (
           <Image
@@ -35,6 +36,6 @@ export function MediaCard({ item, type, priority = false }: { item: any; type: "
         <h3 className="font-medium text-sm line-clamp-2 group-hover:text-primary transition-colors">{title}</h3>
         {year && <p className="text-xs text-muted-foreground">{year}</p>}
       </div>
-    </div>
+    </Link>
   );
 }
