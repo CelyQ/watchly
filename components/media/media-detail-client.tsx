@@ -858,43 +858,10 @@ export function MediaDetailClient({ id }: { id: string }) {
             </div>
           )}
 
-          {spokenLanguages.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold text-muted-foreground mb-1">Spoken Languages</h3>
-              <p className="text-foreground">{spokenLanguages.join(", ")}</p>
-            </div>
-          )}
-
           {filmingLocations.length > 0 && (
             <div className="md:col-span-2">
               <h3 className="text-sm font-semibold text-muted-foreground mb-1">Filming Locations</h3>
               <p className="text-foreground">{filmingLocations.join(", ")}</p>
-            </div>
-          )}
-
-          {akas.length > 0 && (
-            <div className="md:col-span-2">
-              <h3 className="text-sm font-semibold text-muted-foreground mb-1">Also Known As</h3>
-              <p className="text-foreground">{akas.join(", ")}</p>
-            </div>
-          )}
-
-          {officialLinks.length > 0 && (
-            <div className="md:col-span-2">
-              <h3 className="text-sm font-semibold text-muted-foreground mb-1">Official Links</h3>
-              <div className="flex flex-wrap gap-2">
-                {officialLinks.map((link, index) => (
-                  <a
-                    key={index}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {link.label || link.url}
-                  </a>
-                ))}
-              </div>
             </div>
           )}
         </div>

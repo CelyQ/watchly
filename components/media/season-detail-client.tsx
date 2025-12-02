@@ -423,7 +423,9 @@ export function SeasonDetailClient({ id, seasonNumber }: { id: string; seasonNum
                         <span className="text-sm text-muted-foreground shrink-0">{episodeRating.toFixed(1)} ⭐</span>
                       )}
                     </div>
-                    {episodePlot && <p className="text-sm text-muted-foreground leading-relaxed">{episodePlot}</p>}
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {episodePlot || "no description"}
+                    </p>
                   </div>
                 </div>
               );
