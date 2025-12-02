@@ -9,34 +9,21 @@ const PAGE_SIZE = 20;
 const MAX_ITEMS = 100;
 
 async function fetchMedia(mediaType: "tv" | "movie", pageParam: number = 0) {
-  // Calculate how many items we need total (incrementally: 20, 40, 60, etc.)
-  const totalNeeded = Math.min((pageParam + 1) * PAGE_SIZE, MAX_ITEMS);
-  if (totalNeeded <= 0) return { edges: [], hasMore: false };
-
+  // Request only what we need for this page to avoid fetching all items at once
+  const limit = PAGE_SIZE;
   const response = await api.imdb.getMostPopular.get({
-    query: { mediaType, limit: totalNeeded },
+    query: { mediaType, limit },
   });
   const responseData = (response as any).data || response;
-  const allEdges = responseData?.data?.topMeterTitles?.edges || [];
+  const edges = responseData?.data?.topMeterTitles?.edges || [];
 
-  // Get only the new items for this page (slice from previous total)
-  const previousTotal = pageParam * PAGE_SIZE;
-  const edges = allEdges.slice(previousTotal);
-
-  const hasMore = totalNeeded < MAX_ITEMS && edges.length > 0 && allEdges.length >= totalNeeded;
+  // Check if we have more items available
+  const hasMore = edges.length === PAGE_SIZE && (pageParam + 1) * PAGE_SIZE < MAX_ITEMS;
 
   return { edges, hasMore };
 }
 
-export function MediaListClient({
-  mediaType,
-  title,
-  initialItems,
-}: {
-  mediaType: "tv" | "movie";
-  title: string;
-  initialItems: any[];
-}) {
+export function MediaListClient({ mediaType, title }: { mediaType: "tv" | "movie"; title: string }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const observerTargetRef = useRef<HTMLDivElement>(null);
 
@@ -48,17 +35,12 @@ export function MediaListClient({
       return allPages.length;
     },
     initialPageParam: 0,
-    // Set initial data from server
-    initialData: {
-      pages: [{ edges: initialItems, hasMore: initialItems.length >= PAGE_SIZE }],
-      pageParams: [0],
-    },
   });
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
           fetchNextPage();
         }
@@ -82,46 +64,52 @@ export function MediaListClient({
     };
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const allItems = data?.pages.flatMap((page) => page.edges) || [];
+  const allItems = data?.pages.flatMap((page: { edges: any[]; hasMore: boolean }) => page.edges) || [];
+
+  // Show loading state while fetching initial data
+  if (isLoading && !data) {
+    return (
+      <div className={mediaType === "tv" ? "mb-8" : ""}>
+        <div className="h-7 w-48 bg-muted rounded mb-4 animate-pulse" />
+        <div className="overflow-x-auto pb-4">
+          <div className="flex gap-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="shrink-0 w-48 space-y-2">
+                <div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
+                <div className="h-4 bg-muted rounded animate-pulse" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={mediaType === "tv" ? "mb-8" : ""}>
       <h2 className="text-xl font-semibold mb-4">{title}</h2>
       <div ref={scrollContainerRef} className="overflow-x-auto pb-4">
         <div className="flex gap-4">
-          {isLoading && allItems.length === 0 ? (
-            // Initial loading skeleton (shouldn't show since we have initialData)
-            Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="shrink-0 w-48 space-y-2">
-                <div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
-                <div className="h-4 bg-muted rounded animate-pulse" />
-              </div>
-            ))
-          ) : (
+          {allItems.map((edge: any, index: number) => (
+            <MediaCard key={edge.node.id} item={edge} type={mediaType} priority={index < 5} />
+          ))}
+          {/* Loading indicator */}
+          {isFetchingNextPage && (
             <>
-              {allItems.map((edge: any, index: number) => (
-                <MediaCard key={edge.node.id} item={edge} type={mediaType} priority={index < 5} />
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={`loading-${i}`} className="shrink-0 w-48 space-y-2">
+                  <div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
+                  <div className="h-4 bg-muted rounded animate-pulse" />
+                </div>
               ))}
-              {/* Loading indicator */}
-              {isFetchingNextPage && (
-                <>
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={`loading-${i}`} className="shrink-0 w-48 space-y-2">
-                      <div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
-                      <div className="h-4 bg-muted rounded animate-pulse" />
-                    </div>
-                  ))}
-                </>
-              )}
-              {/* Observer target for infinite scroll */}
-              {hasNextPage && !isFetchingNextPage && (
-                <div ref={observerTargetRef} className="shrink-0 w-1" aria-hidden="true" />
-              )}
             </>
+          )}
+          {/* Observer target for infinite scroll */}
+          {hasNextPage && !isFetchingNextPage && (
+            <div ref={observerTargetRef} className="shrink-0 w-1" aria-hidden="true" />
           )}
         </div>
       </div>
     </div>
   );
 }
-

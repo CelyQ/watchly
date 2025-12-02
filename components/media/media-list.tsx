@@ -1,24 +1,7 @@
+"use client";
+
 import { Suspense } from "react";
 import { MediaListClient } from "./media-list-client";
-import { api } from "@/lib/eden";
-
-const PAGE_SIZE = 20;
-
-async function getMostPopular(mediaType: "tv" | "movie", limit: number = PAGE_SIZE) {
-  "use cache";
-  const response = await api.imdb.getMostPopular.get({
-    query: { mediaType, limit },
-  });
-  const responseData = (response as any).data || response;
-  return responseData?.data?.topMeterTitles?.edges || [];
-}
-
-async function MediaList({ mediaType, title }: { mediaType: "tv" | "movie"; title: string }) {
-  // Get initial data from server
-  const initialItems = await getMostPopular(mediaType, PAGE_SIZE);
-
-  return <MediaListClient mediaType={mediaType} title={title} initialItems={initialItems} />;
-}
 
 function MediaListSkeleton() {
   return (
@@ -41,7 +24,7 @@ function MediaListSkeleton() {
 export function MediaListWithSuspense({ mediaType, title }: { mediaType: "tv" | "movie"; title: string }) {
   return (
     <Suspense fallback={<MediaListSkeleton />}>
-      <MediaList mediaType={mediaType} title={title} />
+      <MediaListClient mediaType={mediaType} title={title} />
     </Suspense>
   );
 }

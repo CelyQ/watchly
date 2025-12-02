@@ -1,24 +1,49 @@
 import { env } from "@/env";
 import { Elysia, t } from "elysia";
+import { cacheControl, CacheControl } from "elysiajs-cdn-cache";
 
-export const imdbApi = new Elysia({ prefix: "/imdb" }).get(
+async function fetchFromImdbApi(limit: number, mediaType: string) {
+  const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-most-popular`);
+  url.searchParams.set("limit", limit.toString());
+  url.searchParams.set("topMeterTitlesType", mediaType.toUpperCase());
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "x-rapidapi-key": env.IMDB_API_KEY,
+      "x-rapidapi-host": env.IMDB_API_HOST,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`IMDB API error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json();
+
+  return data;
+}
+
+export const imdbApi = new Elysia({ prefix: "/imdb" }).use(cacheControl("Cache-Control", "CDN-Cache-Control")).get(
   "/getMostPopular",
-  async ({ query }) => {
-    const { limit, mediaType } = query;
+  async ({ query, cacheControl }) => {
+    const { limit = 20, mediaType = "all" } = query;
 
-    const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-most-popular`);
-    url.searchParams.set("limit", limit?.toString() ?? "20");
-    url.searchParams.set("topMeterTitlesType", (mediaType ?? "all").toUpperCase());
+    const data = await fetchFromImdbApi(limit, mediaType);
 
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "x-rapidapi-key": env.IMDB_API_KEY,
-        "x-rapidapi-host": env.IMDB_API_HOST,
-      },
-    });
+    // Set cache headers using elysiajs-cdn-cache
+    cacheControl.set(
+      "Cache-Control",
+      new CacheControl()
+        .set("public", true)
+        .set("s-maxage", 21600) // CDN cache: 6 hours
+        .set("stale-while-revalidate", 21600), // Allow stale for 6 hours
+    );
 
-    const data = await response.json();
+    cacheControl.set(
+      "CDN-Cache-Control",
+      new CacheControl().set("public", true).set("s-maxage", 21600), // CDN cache: 6 hours
+    );
 
     return data;
   },
