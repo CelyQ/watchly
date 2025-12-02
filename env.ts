@@ -10,6 +10,7 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: z.string(),
     IMDB_API_KEY: z.string(),
     IMDB_API_HOST: z.string(),
+    TMDB_API_KEY: z.string(),
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.string(),

@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "m.media-amazon.com",
       },
+      {
+        protocol: "https",
+        hostname: "image.tmdb.org",
+      },
     ],
     minimumCacheTTL: 60 * 60 * 24 * 7, // Cache images for 7 days
     formats: ["image/avif", "image/webp"],

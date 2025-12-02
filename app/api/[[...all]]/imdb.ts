@@ -2,6 +2,10 @@ import { env } from "@/env";
 import { Elysia, t } from "elysia";
 import { cacheControl, CacheControl } from "elysiajs-cdn-cache";
 
+interface CacheControlSetter {
+  set: (header: "Cache-Control" | "CDN-Cache-Control", value: CacheControl) => void;
+}
+
 async function fetchIMDB(url: string) {
   const response = await fetch(url, {
     method: "GET",
@@ -64,7 +68,7 @@ async function getTitlePlot(titleId: string) {
   return fetchIMDB(url.toString());
 }
 
-const setCacheHeaders = (cacheControl: any) => {
+const setCacheHeaders = (cacheControl: CacheControlSetter): void => {
   cacheControl.set(
     "Cache-Control",
     new CacheControl()

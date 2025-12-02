@@ -5,14 +5,9 @@ import { api } from "@/lib/eden";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { SeasonCard } from "./season-card";
 
 // Type definitions for IMDB API responses
-interface EdenResponse<T> {
-  data?: T;
-  status?: number;
-}
-
 interface TitleText {
   text?: string;
 }
@@ -292,18 +287,22 @@ interface PlotResponse {
 
 async function fetchTitleDetails(titleId: string): Promise<TitleDetails> {
   try {
-    const response = (await api.imdb.getTitleDetails.get({
+    const response = await api.imdb.getTitleDetails.get({
       query: { titleId },
-    })) as EdenResponse<{ data: { title: TitleDetails } }> | { data: { title: TitleDetails } } | TitleDetails;
+    });
 
-    // Eden treaty response structure: { data: {...}, status: 200, ... }
-    // Check for error status
-    if ("status" in response && response.status && response.status >= 400) {
-      throw new Error(`API error: ${response.status}`);
+    if (response.error) {
+      throw new Error(`API error: ${response.error.status}`);
     }
 
     // Eden treaty wraps responses in .data
-    const responseData = "data" in response ? response.data : response;
+    // IMDB API structure: { data: { title: {...} } }
+    const responseData = response.data as {
+      data?: { title?: TitleDetails; data?: { title?: TitleDetails } };
+      title?: TitleDetails;
+      titleText?: TitleText;
+      primaryImage?: ImageData;
+    };
 
     // IMDB API structure: { data: { title: {...} } }
     // Handle nested structures - Eden might wrap it again, so we need to check multiple levels
@@ -370,28 +369,42 @@ async function fetchTitleDetails(titleId: string): Promise<TitleDetails> {
 }
 
 async function fetchTitleCast(titleId: string): Promise<CastResponse> {
-  const response = (await api.imdb.getTitleCast.get({
+  const response = await api.imdb.getTitleCast.get({
     query: { titleId },
-  })) as EdenResponse<CastResponse> | CastResponse;
-  const responseData = "data" in response ? response.data : response;
+  });
+
+  if (response.error) {
+    return { cast: { edges: [] }, edges: [] };
+  }
+
+  const responseData = response.data as CastResponse | { data?: CastResponse; result?: CastResponse };
+
   // Handle nested data structure
   if (!responseData) {
     return { cast: { edges: [] }, edges: [] };
   }
-  if (typeof responseData === "object" && "data" in responseData) {
-    return (responseData.data as CastResponse) || { cast: { edges: [] }, edges: [] };
+  if (typeof responseData === "object" && "data" in responseData && responseData.data) {
+    return responseData.data;
   }
-  if (typeof responseData === "object" && "result" in responseData) {
-    return (responseData.result as CastResponse) || { cast: { edges: [] }, edges: [] };
+  if (typeof responseData === "object" && "result" in responseData && responseData.result) {
+    return responseData.result;
   }
   return (responseData as CastResponse) || { cast: { edges: [] }, edges: [] };
 }
 
 async function fetchTitleSeasons(titleId: string): Promise<SeasonsResponse> {
-  const response = (await api.imdb.getTitleSeasons.get({
+  const response = await api.imdb.getTitleSeasons.get({
     query: { titleId },
-  })) as EdenResponse<SeasonsResponse> | SeasonsResponse;
-  const responseData = "data" in response ? response.data : response;
+  });
+
+  if (response.error) {
+    return { seasons: [] };
+  }
+
+  const responseData = response.data as
+    | SeasonsResponse
+    | { data?: SeasonsResponse; result?: SeasonsResponse }
+    | Season[];
 
   // Handle nested data structure: { data: { title: { episodes: { displayableSeasons: { edges: [...] } } } } }
   if (!responseData || typeof responseData !== "object") {
@@ -461,10 +474,18 @@ async function fetchTitleSeasons(titleId: string): Promise<SeasonsResponse> {
 }
 
 async function fetchTitleEpisodes(titleId: string, seasonNumber: number): Promise<EpisodesResponse> {
-  const response = (await api.imdb.getTitleEpisodes.get({
+  const response = await api.imdb.getTitleEpisodes.get({
     query: { titleId, seasonNumber },
-  })) as EdenResponse<EpisodesResponse> | EpisodesResponse;
-  const responseData = "data" in response ? response.data : response;
+  });
+
+  if (response.error) {
+    return { episodes: [] };
+  }
+
+  const responseData = response.data as
+    | EpisodesResponse
+    | { data?: EpisodesResponse; result?: EpisodesResponse }
+    | Episode[];
 
   // Handle nested data structure: { data: { title: { episodes: { episodes: { edges: [...] } } } } }
   if (!responseData || typeof responseData !== "object") {
@@ -527,12 +548,15 @@ async function fetchTitleEpisodes(titleId: string, seasonNumber: number): Promis
 
 async function fetchTitlePlot(titleId: string): Promise<string | null> {
   try {
-    const response = (await api.imdb.getTitlePlot.get({
+    const response = await api.imdb.getTitlePlot.get({
       query: { titleId },
-    })) as EdenResponse<PlotResponse> | PlotResponse;
+    });
 
-    // Eden treaty wraps responses in .data
-    const responseData = "data" in response ? response.data : response;
+    if (response.error) {
+      return null;
+    }
+
+    const responseData = response.data as PlotResponse | { data?: PlotResponse; result?: PlotResponse };
 
     if (!responseData || typeof responseData !== "object") {
       return null;
@@ -567,8 +591,6 @@ async function fetchTitlePlot(titleId: string): Promise<string | null> {
 }
 
 export function MediaDetailClient({ id }: { id: string }) {
-  const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
-
   const {
     data: details,
     isLoading: detailsLoading,
@@ -602,12 +624,6 @@ export function MediaDetailClient({ id }: { id: string }) {
     queryKey: ["titleSeasons", id],
     queryFn: () => fetchTitleSeasons(id),
     enabled: !!details && mediaType === "tv",
-  });
-
-  const { data: episodes, isLoading: episodesLoading } = useQuery({
-    queryKey: ["titleEpisodes", id, selectedSeason],
-    queryFn: () => fetchTitleEpisodes(id, selectedSeason!),
-    enabled: !!details && mediaType === "tv" && selectedSeason !== null,
   });
 
   const { data: plotText } = useQuery({
@@ -795,7 +811,7 @@ export function MediaDetailClient({ id }: { id: string }) {
               <h1 className="text-3xl font-bold mb-2">{title}</h1>
               <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 {year && <span>{year}</span>}
-                {runtime && <span>• {runtime}</span>}
+                {runtime && mediaType === "movie" && <span>• {runtime}</span>}
                 {genres.length > 0 && <span>• {genres.join(", ")}</span>}
               </div>
             </div>
@@ -942,108 +958,31 @@ export function MediaDetailClient({ id }: { id: string }) {
         {/* Seasons and Episodes Section (TV Shows only) */}
         {mediaType === "tv" && (
           <div className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4">Seasons</h2>
+            <h2 className="text-2xl font-semibold mb-6">Seasons</h2>
             {seasonsLoading ? (
-              <div className="space-y-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-12 bg-muted rounded animate-pulse" />
+              <div className="flex gap-4 overflow-x-auto pb-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="shrink-0 w-48 space-y-2">
+                    <div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
+                    <div className="h-4 bg-muted rounded animate-pulse w-3/4" />
+                    <div className="h-3 bg-muted rounded animate-pulse w-1/2" />
+                  </div>
                 ))}
               </div>
             ) : seasonsList.length > 0 ? (
-              <div className="space-y-4">
+              <div className="flex gap-4 overflow-x-auto pb-4">
                 {seasonsList.map((season, index) => {
                   const seasonNumber = season.number || season.seasonNumber || index + 1;
-                  const isSelected = selectedSeason === seasonNumber;
                   const seasonId = season.id || `season-${seasonNumber}`;
 
                   return (
-                    <div key={seasonId} className="border rounded-lg overflow-hidden">
-                      <button
-                        onClick={() => setSelectedSeason(isSelected ? null : seasonNumber)}
-                        className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors text-left"
-                      >
-                        <div>
-                          <h3 className="font-semibold">Season {seasonNumber}</h3>
-                          {season.episodes && (
-                            <p className="text-sm text-muted-foreground">
-                              {season.episodes.length} episode{season.episodes.length !== 1 ? "s" : ""}
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-muted-foreground">{isSelected ? "−" : "+"}</div>
-                      </button>
-
-                      {isSelected && (
-                        <div className="border-t p-4 bg-muted/20">
-                          {episodesLoading ? (
-                            <div className="space-y-2">
-                              {Array.from({ length: 5 }).map((_, i) => (
-                                <div key={i} className="h-16 bg-muted rounded animate-pulse" />
-                              ))}
-                            </div>
-                          ) : episodes &&
-                            "episodes" in episodes &&
-                            Array.isArray(episodes.episodes) &&
-                            episodes.episodes.length > 0 ? (
-                            <div className="space-y-3">
-                              {episodes.episodes.map((episode: Episode, epIndex: number) => {
-                                const episodeNumber =
-                                  episode.episodeNumber || episode.number || episode.position || epIndex + 1;
-                                const episodeTitle =
-                                  episode.titleText?.text || episode.title || `Episode ${episodeNumber}`;
-                                const episodePlot =
-                                  typeof episode.plot === "string"
-                                    ? episode.plot
-                                    : episode.plot &&
-                                        typeof episode.plot === "object" &&
-                                        "plotText" in episode.plot &&
-                                        episode.plot.plotText?.plainText
-                                      ? episode.plot.plotText.plainText
-                                      : episode.plot && typeof episode.plot === "object" && "plainText" in episode.plot
-                                        ? episode.plot.plainText
-                                        : undefined;
-                                const episodeImage = episode.primaryImage?.url || episode.image?.url;
-                                const episodeRating = episode.ratingsSummary?.aggregateRating || episode.rating;
-                                const episodeId = episode.id || `episode-${seasonNumber}-${episodeNumber}`;
-
-                                return (
-                                  <div key={episodeId} className="flex gap-4 p-3 rounded-lg bg-background">
-                                    {episodeImage && (
-                                      <div className="relative w-32 aspect-video shrink-0 overflow-hidden rounded bg-muted">
-                                        <Image
-                                          src={episodeImage}
-                                          alt={episodeTitle}
-                                          fill
-                                          className="object-cover"
-                                          sizes="128px"
-                                        />
-                                      </div>
-                                    )}
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-start justify-between gap-2 mb-1">
-                                        <h4 className="font-medium">
-                                          Episode {episodeNumber}: {episodeTitle}
-                                        </h4>
-                                        {episodeRating && (
-                                          <span className="text-sm text-muted-foreground shrink-0">
-                                            {episodeRating.toFixed(1)} ⭐
-                                          </span>
-                                        )}
-                                      </div>
-                                      {episodePlot && (
-                                        <p className="text-sm text-muted-foreground line-clamp-2">{episodePlot}</p>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <p className="text-sm text-muted-foreground">No episodes found for this season.</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <SeasonCard
+                      key={seasonId}
+                      seasonNumber={seasonNumber}
+                      seasonId={seasonId}
+                      imdbId={id}
+                      episodeCount={season.episodes?.length}
+                    />
                   );
                 })}
               </div>
