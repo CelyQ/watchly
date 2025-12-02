@@ -53,12 +53,8 @@
           "name": "episode_progress_episode_id_episodes_id_fk",
           "tableFrom": "episode_progress",
           "tableTo": "episodes",
-          "columnsFrom": [
-            "episode_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["episode_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -122,12 +118,8 @@
           "name": "episodes_season_id_seasons_id_fk",
           "tableFrom": "episodes",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -281,12 +273,8 @@
           "name": "media_cast_media_id_media_id_fk",
           "tableFrom": "media_cast",
           "tableTo": "media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -294,12 +282,8 @@
           "name": "media_cast_person_id_people_id_fk",
           "tableFrom": "media_cast",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -359,12 +343,8 @@
           "name": "movie_progress_movie_id_movies_id_fk",
           "tableFrom": "movie_progress",
           "tableTo": "movies",
-          "columnsFrom": [
-            "movie_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movie_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -392,12 +372,8 @@
           "name": "movies_id_media_id_fk",
           "tableFrom": "movies",
           "tableTo": "media",
-          "columnsFrom": [
-            "id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -514,12 +490,8 @@
           "name": "ratings_media_id_media_id_fk",
           "tableFrom": "ratings",
           "tableTo": "media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -579,12 +551,8 @@
           "name": "season_progress_season_id_seasons_id_fk",
           "tableFrom": "season_progress",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -642,12 +610,8 @@
           "name": "seasons_tv_show_id_tv_shows_id_fk",
           "tableFrom": "seasons",
           "tableTo": "tv_shows",
-          "columnsFrom": [
-            "tv_show_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tv_show_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -687,12 +651,8 @@
           "name": "tv_shows_id_media_id_fk",
           "tableFrom": "tv_shows",
           "tableTo": "media",
-          "columnsFrom": [
-            "id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -708,18 +668,12 @@
     "public.media_type": {
       "name": "media_type",
       "schema": "public",
-      "values": [
-        "movie",
-        "tv"
-      ]
+      "values": ["movie", "tv"]
     },
     "public.rating_source": {
       "name": "rating_source",
       "schema": "public",
-      "values": [
-        "user",
-        "critics"
-      ]
+      "values": ["user", "critics"]
     }
   },
   "schemas": {},

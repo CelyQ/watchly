@@ -15,18 +15,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Watchly',
-  description: 'Watchly is a platform for tracking your watched movies and TV shows',
+  title: "Watchly",
+  description: "Watchly is a platform for tracking your watched movies and TV shows",
   icons: {
-      icon: '/favicon.ico',
+    icon: "/favicon.ico",
   },
   openGraph: {
-      title: 'Watchly',
-      description: 'Watchly is a platform for tracking your watched movies and TV shows',
-      images: ['/favicon.ico'],
+    title: "Watchly",
+    description: "Watchly is a platform for tracking your watched movies and TV shows",
+    images: ["/favicon.ico"],
   },
-}
-
+};
 
 export default function RootLayout({
   children,
@@ -35,9 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>
           {children}
           <Toaster />

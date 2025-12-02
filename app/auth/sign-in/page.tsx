@@ -1,33 +1,31 @@
-'use client'
+"use client";
 
-import { signIn } from '@/lib/auth-client'
-import { useMutation } from '@tanstack/react-query'
+import { signIn } from "@/lib/auth-client";
+import { useMutation } from "@tanstack/react-query";
 
 export default function SignInPage() {
   const signInMutation = useMutation({
     mutationFn: async () => {
       await signIn.social({
-        provider: 'google',
-        callbackURL: '/',
-      })
+        provider: "google",
+        callbackURL: "/",
+      });
     },
     onError: (error) => {
-      console.error('Sign in error:', error)
+      console.error("Sign in error:", error);
     },
-  })
+  });
 
   const handleGoogleSignIn = () => {
-    signInMutation.mutate()
-  }
+    signInMutation.mutate();
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to continue
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Sign in to continue</p>
         </div>
 
         <div className="space-y-4">
@@ -44,14 +42,7 @@ export default function SignInPage() {
                   fill="none"
                   viewBox="0 0 24 24"
                 >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path
                     className="opacity-75"
                     fill="currentColor"
@@ -87,6 +78,5 @@ export default function SignInPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }
-
