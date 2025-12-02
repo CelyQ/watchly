@@ -1,6 +1,5 @@
 import { Elysia } from "elysia";
 
-export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const app = new Elysia({ prefix: "/api" }).get("/", "Elysia is awesome");

@@ -1,5 +1,4 @@
 import { api } from "@/lib/eden";
-import type { Metadata } from "next/types";
 
 export const dynamic = "force-dynamic";
 
