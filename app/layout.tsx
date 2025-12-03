@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import { Toaster } from "sonner";
 import { Providers } from "./providers";
-import { NavWrapper } from "@/components/nav-wrapper";
+import { Nav } from "@/components/nav";
+import { auth } from "@/lib/auth";
 
 import "./globals.css";
 
@@ -29,11 +31,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
   return (
     <html lang="en">
       <head>
@@ -43,7 +49,7 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>
-          <NavWrapper />
+          {session?.user ? <Nav /> : null}
           {children}
           <Toaster />
         </Providers>

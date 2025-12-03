@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, User as UserIcon } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
@@ -7,8 +8,13 @@ import { Avatar } from "@/components/ui/avatar";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 
 export function NavUserButton() {
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const { data: session, isPending: sessionLoading } = useSession();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     await signOut();
@@ -33,7 +39,7 @@ export function NavUserButton() {
     },
   ];
 
-  if (sessionLoading) {
+  if (!mounted || sessionLoading) {
     return (
       <>
         <div className="w-8 h-8 rounded-full bg-muted animate-pulse md:hidden" />
@@ -70,4 +76,3 @@ export function NavUserButton() {
     </>
   );
 }
-
