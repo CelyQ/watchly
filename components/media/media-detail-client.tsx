@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SeasonCard } from "./season-card";
+import { LikeButton } from "./like-button";
 
 // Type definitions for IMDB API responses
 interface TitleText {
@@ -808,7 +809,10 @@ export function MediaDetailClient({ id }: { id: string }) {
           {/* Details */}
           <div className="md:col-span-2 space-y-4">
             <div>
-              <h1 className="text-3xl font-bold mb-2">{title}</h1>
+              <div className="flex items-start justify-between gap-4 mb-2">
+                <h1 className="text-3xl font-bold">{title}</h1>
+                <LikeButton imdbId={id} mediaType={mediaType} />
+              </div>
               <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 {year && <span>{year}</span>}
                 {runtime && mediaType === "movie" && <span>• {runtime}</span>}

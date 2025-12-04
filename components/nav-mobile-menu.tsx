@@ -2,22 +2,28 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X, Compass, Clock, Heart } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu, X, Compass, Clock } from "lucide-react";
+import { NavHeartIcon } from "./nav-heart-icon";
 
-interface MenuItem {
+const menuItems: Array<{
   href: "/" | "/progress" | "/liked";
   label: string;
   iconName: "compass" | "clock" | "heart";
-}
+}> = [
+  { href: "/", label: "Discover", iconName: "compass" },
+  { href: "/progress", label: "Progress", iconName: "clock" },
+  { href: "/liked", label: "Liked", iconName: "heart" },
+];
 
 const iconMap = {
   compass: Compass,
   clock: Clock,
-  heart: Heart,
 };
 
-export function MobileMenu({ pathname, menuItems }: { pathname: string; menuItems: MenuItem[] }) {
+export function MobileMenu() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <>
@@ -35,7 +41,7 @@ export function MobileMenu({ pathname, menuItems }: { pathname: string; menuItem
           <div className="container mx-auto px-4">
             <nav className="flex flex-col gap-1">
               {menuItems.map(item => {
-                const Icon = iconMap[item.iconName];
+                const Icon = item.iconName === "heart" ? NavHeartIcon : iconMap[item.iconName];
                 const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
                 return (
                   <Link

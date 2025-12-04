@@ -55,7 +55,13 @@ async function fetchSearchResults(query: string, page: number = 1) {
   };
 }
 
-export function SearchResults({ query }: { query: string }) {
+export function SearchResults({
+  query,
+  initialLikedStatus,
+}: {
+  query: string;
+  initialLikedStatus?: Record<string, boolean>;
+}) {
   const observerTargetRef = useRef<HTMLDivElement>(null);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, error } = useInfiniteQuery({
@@ -151,7 +157,11 @@ export function SearchResults({ query }: { query: string }) {
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {allResults.map(result => (
-            <SearchResultCard key={`${result.media_type}-${result.id}`} result={result} />
+            <SearchResultCard
+              key={`${result.media_type}-${result.id}`}
+              result={result}
+              initialLikedStatus={initialLikedStatus}
+            />
           ))}
         </div>
 

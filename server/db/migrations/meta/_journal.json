@@ -15,6 +15,13 @@
       "when": 1764639953846,
       "tag": "0001_auth-verification",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1764814092555,
+      "tag": "0002_add_likes_table",
+      "breakpoints": true
     }
   ]
 }

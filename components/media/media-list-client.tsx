@@ -28,7 +28,15 @@ async function fetchMedia(mediaType: "tv" | "movie", pageParam: number = 0) {
   return { edges, hasMore };
 }
 
-export function MediaListClient({ mediaType, title }: { mediaType: "tv" | "movie"; title: string }) {
+export function MediaListClient({
+  mediaType,
+  title,
+  initialLikedStatus,
+}: {
+  mediaType: "tv" | "movie";
+  title: string;
+  initialLikedStatus?: Record<string, boolean>;
+}) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const observerTargetRef = useRef<HTMLDivElement>(null);
 
@@ -96,9 +104,19 @@ export function MediaListClient({ mediaType, title }: { mediaType: "tv" | "movie
       <h2 className="text-xl font-semibold mb-4">{title}</h2>
       <div ref={scrollContainerRef} className="overflow-x-auto pb-4">
         <div className="flex gap-4">
-          {allItems.map((edge: any, index: number) => (
-            <MediaCard key={edge.node.id} item={edge} type={mediaType} priority={index < 5} />
-          ))}
+          {allItems.map((edge: any, index: number) => {
+            const imdbId = edge.node.id;
+            const initialLiked = initialLikedStatus?.[imdbId] ?? false;
+            return (
+              <MediaCard
+                key={imdbId}
+                item={edge}
+                type={mediaType}
+                priority={index < 5}
+                initialLiked={initialLiked}
+              />
+            );
+          })}
           {/* Loading indicator */}
           {isFetchingNextPage && (
             <>

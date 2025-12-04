@@ -22,10 +22,18 @@ function MediaListSkeleton() {
   );
 }
 
-export function MediaListWithSuspense({ mediaType, title }: { mediaType: "tv" | "movie"; title: string }) {
+export function MediaListWithSuspense({
+  mediaType,
+  title,
+  initialLikedStatus,
+}: {
+  mediaType: "tv" | "movie";
+  title: string;
+  initialLikedStatus?: Record<string, boolean>;
+}) {
   return (
     <Suspense fallback={<MediaListSkeleton />}>
-      <MediaListClient mediaType={mediaType} title={title} />
+      <MediaListClient mediaType={mediaType} title={title} initialLikedStatus={initialLikedStatus} />
     </Suspense>
   );
 }

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { HomeContent } from "../components/home-content";
+import { getLikedStatusMap } from "@/server/likes";
 
 function HomeSkeleton() {
   return (
@@ -22,10 +23,17 @@ function HomeSkeleton() {
   );
 }
 
+async function HomeContentWrapper() {
+  const likedStatusMap = await getLikedStatusMap();
+  // Convert Map to object for serialization
+  const likedStatusObj = Object.fromEntries(likedStatusMap);
+  return <HomeContent initialLikedStatus={likedStatusObj} />;
+}
+
 export default function Home() {
   return (
     <Suspense fallback={<HomeSkeleton />}>
-      <HomeContent />
+      <HomeContentWrapper />
     </Suspense>
   );
 }

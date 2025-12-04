@@ -118,3 +118,27 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Hide horizontal scrollbars while maintaining scroll functionality */
+@layer utilities {
+  /* For Chrome, Safari, and Edge */
+  .overflow-x-auto::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* For Firefox */
+  .overflow-x-auto {
+    scrollbar-width: none;
+    -ms-overflow-style: none; /* IE and Edge */
+  }
+  
+  /* Also apply to any element with horizontal scrolling */
+  [class*="overflow-x"]::-webkit-scrollbar {
+    display: none;
+  }
+  
+  [class*="overflow-x"] {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+}

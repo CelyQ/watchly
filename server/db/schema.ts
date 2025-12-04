@@ -1,5 +1,5 @@
 // schema.ts
-import { pgTable, serial, text, integer, boolean, date, timestamp, numeric, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, date, timestamp, numeric, pgEnum, unique } from "drizzle-orm/pg-core";
 
 // ---------- ENUMS ----------
 
@@ -165,3 +165,20 @@ export const ratings = pgTable("ratings", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ---------- LIKES ----------
+// Per-user likes for any media (movie or tv show)
+// Uses IMDB IDs since media is identified by IMDB ID in the app
+
+export const likes = pgTable(
+  "likes",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(), // Better Auth user id
+    imdbId: text("imdb_id").notNull(), // IMDB ID (e.g. "tt1234567")
+    mediaType: mediaTypeEnum("media_type").notNull(), // "movie" | "tv"
+
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [unique("likes_user_id_imdb_id_unique").on(table.userId, table.imdbId)],
+);
