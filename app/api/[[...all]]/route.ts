@@ -5,10 +5,10 @@ import { tmdbApiEndpoints } from "./tmdb";
 import { likesApiEndpoints } from "./likes";
 
 const app = new Elysia({ prefix: "/api" })
-  .use(imdbApiEndpoints)
-  .use(tmdbApiEndpoints)
-  .use(likesApiEndpoints)
-  .get("/", "Elysia is awesome");
+	.use(imdbApiEndpoints)
+	.use(tmdbApiEndpoints)
+	.use(likesApiEndpoints)
+	.get("/", "Elysia is awesome");
 
 export const GET = app.fetch;
 export const POST = app.fetch;

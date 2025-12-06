@@ -5,8 +5,8 @@ import * as authSchema from "./auth-schema";
 import * as schema from "./schema";
 
 export const db = drizzle(env.DATABASE_URL, {
-  schema: {
-    ...authSchema,
-    ...schema,
-  },
+	schema: {
+		...authSchema,
+		...schema,
+	},
 });
