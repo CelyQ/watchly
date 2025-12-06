@@ -9,4 +9,3 @@ export function NavHeartIcon({ className }: { className?: string }) {
 
   return <Heart className={`${className || "w-4 h-4"} ${isLikedPage ? "fill-red-500 text-red-500" : ""}`} />;
 }
-

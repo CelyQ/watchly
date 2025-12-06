@@ -27,16 +27,13 @@ export function NavItems() {
     <>
       {menuItems.map(item => {
         const Icon = item.iconName === "heart" ? NavHeartIcon : iconMap[item.iconName];
-        const isActive =
-          pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+        const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
         return (
           <Link
             key={item.href}
             href={item.href}
             className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
-              isActive
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             }`}
           >
             <Icon className="w-4 h-4" />
@@ -47,4 +44,3 @@ export function NavItems() {
     </>
   );
 }
-
