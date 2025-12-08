@@ -1,6 +1,6 @@
 import { env } from "@/env";
 import { Elysia, t } from "elysia";
-import { cacheControl, CacheControl } from "elysiajs-cdn-cache";
+import { CacheControl, cacheControl } from "elysiajs-cdn-cache";
 
 interface CacheControlSetter {
 	set: (
@@ -54,7 +54,7 @@ async function getTitleCast(titleId: string) {
 async function getTitleSeasons(titleId: string) {
 	const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-seasons`);
 	url.searchParams.set("tt", titleId);
-	url.searchParams.set("limit", "20");
+	
 
 	return fetchIMDB(url.toString());
 }
@@ -65,7 +65,7 @@ async function getTitleEpisodes(titleId: string, seasonNumber: number) {
 	);
 	url.searchParams.set("tt", titleId);
 	url.searchParams.set("season", seasonNumber.toString());
-	url.searchParams.set("limit", "20");
+	
 
 	return fetchIMDB(url.toString());
 }
@@ -175,6 +175,48 @@ export const imdbApiEndpoints = new Elysia({ prefix: "/imdb" })
 			const { titleId, seasonNumber } = query;
 
 			const data = await getTitleEpisodes(titleId, seasonNumber);
+
+			// Filter out episodes with null plot (not released yet)
+			if (
+				data &&
+				typeof data === "object" &&
+				"data" in data &&
+				data.data &&
+				typeof data.data === "object" &&
+				"title" in data.data &&
+				data.data.title &&
+				typeof data.data.title === "object" &&
+				"episodes" in data.data.title &&
+				data.data.title.episodes &&
+				typeof data.data.title.episodes === "object" &&
+				"episodes" in data.data.title.episodes &&
+				data.data.title.episodes.episodes &&
+				typeof data.data.title.episodes.episodes === "object" &&
+				"edges" in data.data.title.episodes.episodes &&
+				Array.isArray(data.data.title.episodes.episodes.edges)
+			) {
+				data.data.title.episodes.episodes.edges = data.data.title.episodes.episodes.edges.filter(
+					(edge: any) => edge.node?.plot !== null && edge.node?.plot !== undefined,
+				);
+			} else if (
+				data &&
+				typeof data === "object" &&
+				"title" in data &&
+				data.title &&
+				typeof data.title === "object" &&
+				"episodes" in data.title &&
+				data.title.episodes &&
+				typeof data.title.episodes === "object" &&
+				"episodes" in data.title.episodes &&
+				data.title.episodes.episodes &&
+				typeof data.title.episodes.episodes === "object" &&
+				"edges" in data.title.episodes.episodes &&
+				Array.isArray(data.title.episodes.episodes.edges)
+			) {
+				data.title.episodes.episodes.edges = data.title.episodes.episodes.edges.filter(
+					(edge: any) => edge.node?.plot !== null && edge.node?.plot !== undefined,
+				);
+			}
 
 			setCacheHeaders(cacheControl);
 

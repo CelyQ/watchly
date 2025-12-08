@@ -1,12 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { SeasonCard } from "./season-card";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { LikeButton } from "./like-button";
+import { SeasonCard } from "./season-card";
 
 // Type definitions for IMDB API responses
 interface TitleText {
@@ -694,6 +697,162 @@ async function fetchTitlePlot(titleId: string): Promise<string | null> {
 	}
 }
 
+interface MarkAllButtonProps {
+	imdbId: string;
+	seasons: Season[];
+	progress: Array<{
+		seasonNumber: number;
+		episodeNumber: number;
+		isWatched: boolean;
+	}>;
+	onMarkAll: (
+		episodesList: Array<{ seasonNumber: number; episodeNumber: number }>,
+		isWatched: boolean,
+	) => Promise<void>;
+	isLoading: boolean;
+}
+
+async function getAllEpisodes(
+	imdbId: string,
+	seasons: Season[],
+): Promise<Array<{ seasonNumber: number; episodeNumber: number }>> {
+	const allEpisodes: Array<{ seasonNumber: number; episodeNumber: number }> = [];
+
+	for (const season of seasons) {
+		const seasonNumber = season.number || season.seasonNumber || 1;
+		
+		// First try to use episodes from season data if available
+		if (season.episodes && Array.isArray(season.episodes) && season.episodes.length > 0) {
+			for (const episode of season.episodes) {
+				const episodeNumber =
+					episode.episodeNumber ||
+					episode.number ||
+					episode.position ||
+					season.episodes.indexOf(episode) + 1;
+				allEpisodes.push({ seasonNumber, episodeNumber });
+			}
+			continue;
+		}
+
+		// Otherwise fetch from API
+		try {
+			const response = await api.imdb.getTitleEpisodes.get({
+				query: { titleId: imdbId, seasonNumber },
+			});
+
+			if (response.error || !response.data) continue;
+
+			const responseData = response.data as any;
+			let episodes: any[] = [];
+
+			// Handle different response structures
+			if (
+				responseData.data?.title?.episodes?.episodes?.edges &&
+				Array.isArray(responseData.data.title.episodes.episodes.edges)
+			) {
+				episodes = responseData.data.title.episodes.episodes.edges.map(
+					(edge: any) => edge.node || edge,
+				);
+			} else if (
+				responseData.title?.episodes?.episodes?.edges &&
+				Array.isArray(responseData.title.episodes.episodes.edges)
+			) {
+				episodes = responseData.title.episodes.episodes.edges.map(
+					(edge: any) => edge.node || edge,
+				);
+			} else if (responseData.episodes?.edges && Array.isArray(responseData.episodes.edges)) {
+				episodes = responseData.episodes.edges.map((edge: any) => edge.node || edge);
+			} else if (Array.isArray(responseData.episodes)) {
+				episodes = responseData.episodes;
+			}
+
+			for (const episode of episodes) {
+				const episodeNumber =
+					episode.episodeNumber ||
+					episode.number ||
+					episode.position ||
+					episodes.indexOf(episode) + 1;
+				allEpisodes.push({ seasonNumber, episodeNumber });
+			}
+		} catch (error) {
+			console.error(`Error fetching episodes for season ${seasonNumber}:`, error);
+		}
+	}
+
+	return allEpisodes;
+}
+
+function MarkAllButton({
+	imdbId,
+	seasons,
+	progress,
+	onMarkAll,
+	isLoading,
+}: MarkAllButtonProps) {
+	const [allEpisodes, setAllEpisodes] = useState<
+		Array<{ seasonNumber: number; episodeNumber: number }>
+	>([]);
+	const [isFetchingEpisodes, setIsFetchingEpisodes] = useState(false);
+
+	// Create a map of watched episodes for quick lookup
+	const watchedMap = new Map<string, boolean>();
+	for (const ep of progress) {
+		if (ep.isWatched) {
+			watchedMap.set(`${ep.seasonNumber}-${ep.episodeNumber}`, true);
+		}
+	}
+
+	// Check if all episodes are watched
+	// We need to have fetched episodes and have progress data to determine this
+	const allWatched =
+		allEpisodes.length > 0 &&
+		allEpisodes.every(
+			(ep) => watchedMap.get(`${ep.seasonNumber}-${ep.episodeNumber}`) === true,
+		);
+	
+	// If we have progress but no episodes fetched yet, we can't determine if all are watched
+	const canDetermineAllWatched = allEpisodes.length > 0;
+
+	const handleClick = async () => {
+		if (allEpisodes.length === 0) {
+			setIsFetchingEpisodes(true);
+			try {
+				const episodes = await getAllEpisodes(imdbId, seasons);
+				setAllEpisodes(episodes);
+				await onMarkAll(episodes, !allWatched);
+			} catch (error) {
+				console.error("Error fetching episodes:", error);
+			} finally {
+				setIsFetchingEpisodes(false);
+			}
+		} else {
+			await onMarkAll(allEpisodes, !allWatched);
+		}
+	};
+
+	// Pre-fetch episodes when component mounts
+	useEffect(() => {
+		if (seasons.length > 0 && allEpisodes.length === 0) {
+			getAllEpisodes(imdbId, seasons).then(setAllEpisodes).catch(console.error);
+		}
+	}, [imdbId, seasons]);
+
+	return (
+		<button
+			onClick={handleClick}
+			disabled={isLoading || isFetchingEpisodes}
+			className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+		>
+			<CheckCircle2 className="w-4 h-4" />
+			{isLoading || isFetchingEpisodes
+				? "Updating..."
+				: canDetermineAllWatched && allWatched
+					? "Remove from watched"
+					: "Mark all as watched"}
+		</button>
+	);
+}
+
 export function MediaDetailClient({ id }: { id: string }) {
 	const {
 		data: details,
@@ -736,6 +895,59 @@ export function MediaDetailClient({ id }: { id: string }) {
 		queryKey: ["titlePlot", id],
 		queryFn: () => fetchTitlePlot(id),
 		enabled: !!details,
+	});
+
+	// Fetch progress for TV shows
+	const { data: progressData } = useQuery({
+		queryKey: ["tvProgress", id],
+		queryFn: async () => {
+			const response = await api.progress.tv.get({
+				query: { imdbId: id },
+			});
+			if (response.error) {
+				return { episodes: [] };
+			}
+			return response.data || { episodes: [] };
+		},
+		enabled: !!details && mediaType === "tv",
+	});
+
+	const queryClient = useQueryClient();
+	const { data: session } = useSession();
+
+	// Mark all episodes mutation
+	const markAllMutation = useMutation({
+		mutationFn: async ({
+			episodesList,
+			isWatched,
+		}: {
+			episodesList: Array<{ seasonNumber: number; episodeNumber: number }>;
+			isWatched: boolean;
+		}) => {
+			const response = await api.progress["mark-all-tv"].post({
+				imdbId: id,
+				episodes: episodesList,
+				isWatched,
+			});
+			if (response.error) {
+				const errorMessage =
+					response.error.value?.message ||
+					"Failed to update progress";
+				console.error("Progress update error:", response.error);
+				throw new Error(errorMessage);
+			}
+			return response.data;
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["tvProgress", id] });
+			queryClient.invalidateQueries({ queryKey: ["progress", "all"] });
+			toast.success("Progress updated");
+		},
+		onError: (error) => {
+			toast.error(
+				error instanceof Error ? error.message : "Failed to update progress",
+			);
+		},
 	});
 
 	if (detailsLoading) {
@@ -1114,7 +1326,23 @@ export function MediaDetailClient({ id }: { id: string }) {
 				{/* Seasons and Episodes Section (TV Shows only) */}
 				{mediaType === "tv" && (
 					<div className="mb-8">
-						<h2 className="text-2xl font-semibold mb-6">Seasons</h2>
+						<div className="flex items-center justify-between mb-6">
+							<h2 className="text-2xl font-semibold">Seasons</h2>
+							{seasonsList.length > 0 && session?.user && (
+								<MarkAllButton
+									imdbId={id}
+									seasons={seasonsList}
+									progress={progressData?.episodes || []}
+									onMarkAll={async (episodesList, isWatched) => {
+										await markAllMutation.mutateAsync({
+											episodesList,
+											isWatched,
+										});
+									}}
+									isLoading={markAllMutation.isPending}
+								/>
+							)}
+						</div>
 						{seasonsLoading ? (
 							<div className="flex gap-4 overflow-x-auto pb-4">
 								{Array.from({ length: 6 }).map((_, i) => (

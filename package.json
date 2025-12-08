@@ -7,7 +7,9 @@
 		"build": "bun --bun next build",
 		"start": "bun --bun next start",
 		"lint": "eslint",
-		"format": "bunx biome format --write"
+		"format": "bunx biome format --write",
+		"db:generate": "bunx drizzle-kit generate",
+		"db:migrate": "bunx drizzle-kit migrate"
 	},
 	"dependencies": {
 		"@elysiajs/eden": "^1.4.5",

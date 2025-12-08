@@ -1,12 +1,10 @@
-export default function ProgressPage() {
-	return (
-		<div className="min-h-screen bg-background p-4">
-			<div className="container mx-auto">
-				<h1 className="text-3xl font-bold mb-4">Progress</h1>
-				<p className="text-muted-foreground">
-					Your watch progress will appear here.
-				</p>
-			</div>
-		</div>
-	);
+import { getProgressWithDetails } from "@/server/progress";
+import { ProgressMediaList } from "@/components/media/progress-media-list";
+
+// Force dynamic rendering to ensure fresh data on every request
+export const dynamic = "force-dynamic";
+
+export default async function ProgressPage() {
+	const progress = await getProgressWithDetails();
+	return <ProgressMediaList initialProgress={progress} />;
 }
