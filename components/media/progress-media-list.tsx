@@ -78,7 +78,7 @@ function ProgressMediaCard({ media, onToggleWatched }: ProgressMediaCardProps) {
 						</span>
 					) : (
 						<span>
-							{media.episodesWatchedCount > 0
+							{(media.episodesWatchedCount ?? 0) > 0
 								? `${media.episodesWatchedCount} episode${
 										media.episodesWatchedCount !== 1 ? "s" : ""
 								  } watched`
