@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/eden";
+import { CheckCircle2, Circle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, Circle } from "lucide-react";
+import { api } from "@/lib/eden";
 import { ProgressMediaWithDetails } from "@/server/progress";
 
 interface ProgressMediaCardProps {
@@ -81,7 +81,7 @@ function ProgressMediaCard({ media, onToggleWatched }: ProgressMediaCardProps) {
 							{(media.episodesWatchedCount ?? 0) > 0
 								? `${media.episodesWatchedCount} episode${
 										media.episodesWatchedCount !== 1 ? "s" : ""
-								  } watched`
+									} watched`
 								: "Not started"}
 						</span>
 					)}
@@ -131,13 +131,11 @@ interface ProgressMediaListProps {
 	initialProgress: ProgressMediaWithDetails[];
 }
 
-export function ProgressMediaList({
-	initialProgress,
-}: ProgressMediaListProps) {
+export function ProgressMediaList({ initialProgress }: ProgressMediaListProps) {
 	const { data: progressData, refetch } = useQuery({
 		queryKey: ["progress", "all"],
 		queryFn: async () => {
-			const response = await api.progress.all.get();
+			const response = await api.v1.progress.all.get();
 			if (response.error) {
 				return {
 					movies: [],
@@ -145,11 +143,13 @@ export function ProgressMediaList({
 					episodes: [],
 				};
 			}
-			return response.data || {
-				movies: [],
-				seasons: [],
-				episodes: [],
-			};
+			return (
+				response.data || {
+					movies: [],
+					seasons: [],
+					episodes: [],
+				}
+			);
 		},
 		initialData: {
 			movies: [],
@@ -167,7 +167,7 @@ export function ProgressMediaList({
 
 		const newWatchedStatus = !movie.isWatched;
 
-		const response = await api.progress.movie.post({
+		const response = await api.v1.progress.movie.post({
 			imdbId,
 			isWatched: newWatchedStatus,
 		});
@@ -217,4 +217,3 @@ export function ProgressMediaList({
 		</div>
 	);
 }
-

@@ -1,857 +1,102 @@
 "use client";
 
-import { useSession } from "@/lib/auth-client";
-import { api } from "@/lib/eden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useSession } from "@/lib/auth-client";
+import { api } from "@/lib/eden";
 import { LikeButton } from "./like-button";
+import { MarkAllButton } from "./mark-all-button";
 import { SeasonCard } from "./season-card";
 
-// Type definitions for IMDB API responses
-interface TitleText {
-	text?: string;
-}
-
-interface ImageData {
-	url?: string;
-}
-
-interface ReleaseYear {
-	year?: number;
-}
-
-interface PlotText {
-	plainText?: string;
-}
-
-interface RatingsSummary {
-	aggregateRating?: number;
-	voteCount?: number;
-	totalVotes?: number;
-	rating?: number;
-}
-
-interface Genre {
-	text?: string;
-}
-
-interface Runtime {
-	seconds?: number;
-	displayRuntime?: string;
-}
-
-interface TitleType {
-	id?: string;
-	text?: string;
-	isSeries?: boolean;
-	canHaveEpisodes?: boolean;
-	isEpisode?: boolean;
-}
-
-interface ReleaseDate {
-	month?: number;
-	day?: number;
-	year?: number;
-	country?: {
-		id?: string;
-	};
-}
-
-interface Country {
-	id?: string;
-	text?: string;
-}
-
-interface FilmingLocation {
-	id?: string;
-	displayableProperty?: {
-		value?: {
-			plainText?: string;
-		};
-	};
-}
-
-interface FilmingLocations {
-	edges?: Array<{
-		node?: FilmingLocation;
-	}>;
-}
-
-interface OfficialLink {
-	url?: string;
-	label?: string;
-}
-
-interface OfficialLinks {
-	edges?: Array<{
-		node?: OfficialLink;
-	}>;
-}
-
-interface SpokenLanguage {
-	id?: string;
-	text?: string;
-}
-
-interface SpokenLanguages {
-	spokenLanguages?: SpokenLanguage[];
-}
-
-interface Aka {
-	node?: {
-		displayableProperty?: {
-			value?: {
-				plainText?: string;
-			};
-		};
-		country?: {
-			text?: string;
-		};
-	};
-}
-
-interface Akas {
-	edges?: Aka[];
-}
-
-interface TitleDetails {
-	titleText?: TitleText;
-	originalTitleText?: TitleText;
-	title?: TitleText | string;
-	name?: string;
-	primaryImage?: ImageData;
-	image?: ImageData;
-	poster?: string;
-	releaseYear?: ReleaseYear | number;
-	releaseDate?: ReleaseDate;
-	year?: number;
-	plot?: PlotText | { plotText?: PlotText; plainText?: string } | string;
-	overview?: string;
-	description?: string;
-	ratingsSummary?: RatingsSummary;
-	rating?: number;
-	averageRating?: number;
-	voteCount?: number;
-	genres?: { genres?: Genre[] } | Genre[];
-	runtime?: Runtime;
-	runtimeMinutes?: number;
-	titleType?: TitleType;
-	countriesOfOrigin?: {
-		countries?: Country[];
-	};
-	filmingLocations?: FilmingLocations;
-	officialLinks?: OfficialLinks;
-	spokenLanguages?: SpokenLanguages;
-	akas?: Akas;
-	data?: TitleDetails;
-	result?: TitleDetails;
-}
-
-interface CastEdge {
-	node?: {
-		name?: {
-			nameText?: TitleText;
-			primaryImage?: ImageData;
-			id?: string;
-		};
-		nameText?: TitleText;
-		primaryImage?: ImageData;
-		id?: string;
-		characters?: Array<{ name?: string }>;
-	};
-	characters?: Array<{ name?: string }>;
-}
-
-interface CastResponse {
-	cast?: {
-		edges?: CastEdge[];
-	};
-	edges?: CastEdge[];
-}
-
-interface Season {
-	id?: string;
-	number?: number;
-	seasonNumber?: number;
-	season?: string;
-	text?: string;
-	episodes?: Episode[];
-}
-
-interface SeasonsResponse {
-	data?: {
-		title?: {
-			episodes?: {
-				displayableSeasons?: {
-					edges?: Array<{
-						node?: Season;
-					}>;
-				};
-			};
-		};
-	};
-	title?: {
-		episodes?: {
-			displayableSeasons?: {
-				edges?: Array<{
-					node?: Season;
-				}>;
-			};
-		};
-	};
-	episodes?: {
-		displayableSeasons?: {
-			edges?: Array<{
-				node?: Season;
-			}>;
-		};
-	};
-	seasons?: Season[];
-}
-
-interface Episode {
-	id?: string;
-	episodeNumber?: number;
-	number?: number;
-	position?: number;
-	titleText?: TitleText;
-	title?: string;
-	plot?:
-		| {
-				plotText?: {
-					plainText?: string;
-				};
-		  }
-		| PlotText
-		| { plotText?: PlotText; plainText?: string }
-		| string;
-	primaryImage?: ImageData;
-	image?: ImageData;
-	ratingsSummary?: RatingsSummary;
-	rating?: number;
-}
-
-interface EpisodesResponse {
-	data?: {
-		title?: {
-			episodes?: {
-				episodes?: {
-					edges?: Array<{
-						node?: Episode;
-						position?: number;
-					}>;
-				};
-			};
-		};
-	};
-	title?: {
-		episodes?: {
-			episodes?: {
-				edges?: Array<{
-					node?: Episode;
-					position?: number;
-				}>;
-			};
-		};
-	};
-	episodes?:
-		| {
-				episodes?: {
-					edges?: Array<{
-						node?: Episode;
-						position?: number;
-					}>;
-				};
-		  }
-		| Episode[];
-}
-
-interface PlotResponse {
-	data?: {
-		title?: {
-			plot?: {
-				plotText?: {
-					plainText?: string;
-				};
-			};
-		};
-	};
-	title?: {
-		plot?: {
-			plotText?: {
-				plainText?: string;
-			};
-		};
-	};
-}
-
-async function fetchTitleDetails(titleId: string): Promise<TitleDetails> {
+async function fetchTitleDetails(titleId: string) {
 	try {
-		const response = await api.imdb.getTitleDetails.get({
-			query: { titleId },
+		const response = await api.v1.media.getTitleDetails.get({
+			query: { tt: titleId },
 		});
 
 		if (response.error) {
 			throw new Error(`API error: ${response.error.status}`);
 		}
 
-		// Eden treaty wraps responses in .data
-		// IMDB API structure: { data: { title: {...} } }
-		const responseData = response.data as {
-			data?: { title?: TitleDetails; data?: { title?: TitleDetails } };
-			title?: TitleDetails;
-			titleText?: TitleText;
-			primaryImage?: ImageData;
-		};
+		const { data } = response;
 
-		// IMDB API structure: { data: { title: {...} } }
-		// Handle nested structures - Eden might wrap it again, so we need to check multiple levels
-		let data: TitleDetails | undefined;
-
-		if (responseData && typeof responseData === "object") {
-			// Check for { data: { data: { title: {...} } } } structure (Eden wraps + IMDB wraps)
-			if (
-				"data" in responseData &&
-				responseData.data &&
-				typeof responseData.data === "object" &&
-				"data" in responseData.data &&
-				responseData.data.data &&
-				typeof responseData.data.data === "object" &&
-				"title" in responseData.data.data
-			) {
-				data = responseData.data.data.title as TitleDetails;
-			}
-			// Check for { data: { title: {...} } } structure (IMDB wraps)
-			else if (
-				"data" in responseData &&
-				responseData.data &&
-				typeof responseData.data === "object" &&
-				"title" in responseData.data
-			) {
-				data = responseData.data.title as TitleDetails;
-			}
-			// Check for { title: {...} } structure
-			else if (
-				"title" in responseData &&
-				responseData.title &&
-				typeof responseData.title === "object"
-			) {
-				data = responseData.title as TitleDetails;
-			}
-			// Check for direct title details (already unwrapped)
-			else if ("titleText" in responseData || "primaryImage" in responseData) {
-				data = responseData as TitleDetails;
-			}
-			// Check for { result: {...} } structure
-			else if (
-				"result" in responseData &&
-				responseData.result &&
-				typeof responseData.result === "object"
-			) {
-				// Check if result has title or is direct
-				if ("title" in responseData.result) {
-					data = (responseData.result as { title: TitleDetails }).title;
-				} else if (
-					"titleText" in responseData.result ||
-					"primaryImage" in responseData.result
-				) {
-					data = responseData.result as TitleDetails;
-				}
-			}
-		}
-
-		// If data is still not found, log the structure for debugging
-		if (!data || (typeof data === "object" && Object.keys(data).length === 0)) {
-			console.error("Empty or invalid response structure:", {
-				titleId,
-				responseKeys:
-					response && typeof response === "object" ? Object.keys(response) : [],
-				responseDataKeys:
-					responseData && typeof responseData === "object"
-						? Object.keys(responseData)
-						: [],
-				responseData,
-				response,
-			});
+		if (!data?.title)
 			throw new Error(`Invalid response structure for title ${titleId}`);
-		}
 
-		return data;
+		return data.title;
 	} catch (error) {
 		console.error("Error fetching title details:", error);
 		throw error;
 	}
 }
 
-async function fetchTitleCast(titleId: string): Promise<CastResponse> {
-	const response = await api.imdb.getTitleCast.get({
-		query: { titleId },
+async function fetchTitleCast(titleId: string) {
+	const response = await api.v1.media.getFullCastCrew.get({
+		query: { tt: titleId },
 	});
 
 	if (response.error) {
-		return { cast: { edges: [] }, edges: [] };
+		return { credits: { edges: [] } };
 	}
 
-	const responseData = response.data as
-		| CastResponse
-		| { data?: CastResponse; result?: CastResponse };
+	const { data } = response;
+	if (!data?.title?.credits?.edges) {
+		return { credits: { edges: [] } };
+	}
 
-	// Handle nested data structure
-	if (!responseData) {
-		return { cast: { edges: [] }, edges: [] };
-	}
-	if (
-		typeof responseData === "object" &&
-		"data" in responseData &&
-		responseData.data
-	) {
-		return responseData.data;
-	}
-	if (
-		typeof responseData === "object" &&
-		"result" in responseData &&
-		responseData.result
-	) {
-		return responseData.result;
-	}
-	return (responseData as CastResponse) || { cast: { edges: [] }, edges: [] };
+	return { credits: { edges: data.title.credits.edges } };
 }
 
-async function fetchTitleSeasons(titleId: string): Promise<SeasonsResponse> {
-	const response = await api.imdb.getTitleSeasons.get({
-		query: { titleId },
+export async function fetchTitleSeasons(titleId: string) {
+	const response = await api.v1.media.getTitleSeasons.get({
+		query: { tt: titleId },
 	});
 
 	if (response.error) {
 		return { seasons: [] };
 	}
 
-	const responseData = response.data as
-		| SeasonsResponse
-		| { data?: SeasonsResponse; result?: SeasonsResponse }
-		| Season[];
+	// The ImdbClient returns { title: { episodes: { displayableSeasons: { edges: [...] } } } }
+	// and Eden wraps it in .data, so response.data is that structure
+	const { data } = response;
 
-	// Handle nested data structure: { data: { title: { episodes: { displayableSeasons: { edges: [...] } } } } }
-	if (!responseData || typeof responseData !== "object") {
+	if (!data?.title?.episodes?.displayableSeasons?.edges) {
 		return { seasons: [] };
 	}
 
-	// Check for { data: { title: { episodes: { displayableSeasons: { edges: [...] } } } } }
-	if (
-		"data" in responseData &&
-		responseData.data &&
-		typeof responseData.data === "object"
-	) {
-		const innerData = responseData.data;
-		if (
-			"title" in innerData &&
-			innerData.title &&
-			typeof innerData.title === "object"
-		) {
-			const title = innerData.title;
-			if (
-				"episodes" in title &&
-				title.episodes &&
-				typeof title.episodes === "object"
-			) {
-				const episodes = title.episodes;
-				if (
-					"displayableSeasons" in episodes &&
-					episodes.displayableSeasons &&
-					typeof episodes.displayableSeasons === "object"
-				) {
-					const seasons: Season[] =
-						(episodes.displayableSeasons.edges
-							?.map((edge) => ({
-								id: edge.node?.id,
-								season: edge.node?.season,
-								text: edge.node?.text,
-								number: edge.node?.season
-									? parseInt(edge.node.season, 10)
-									: undefined,
-								seasonNumber: edge.node?.season
-									? parseInt(edge.node.season, 10)
-									: undefined,
-							}))
-							.filter(
-								(s) => !!s && (!!s.id || s.number !== undefined),
-							) as Season[]) || [];
-					return { seasons };
-				}
-			}
-		}
-	}
+	const seasons = data.title.episodes.displayableSeasons.edges
+		.map((edge) => ({
+			id: edge.node?.id,
+			season: edge.node?.season,
+			text: edge.node?.text,
+			number: edge.node?.season ? parseInt(edge.node.season, 10) : undefined,
+			seasonNumber: edge.node?.season
+				? parseInt(edge.node.season, 10)
+				: undefined,
+		}))
+		.filter((s) => !!s && (!!s.id || s.number !== undefined));
 
-	// Check for { title: { episodes: { displayableSeasons: { edges: [...] } } } }
-	if (
-		"title" in responseData &&
-		responseData.title &&
-		typeof responseData.title === "object"
-	) {
-		const title = responseData.title;
-		if (
-			"episodes" in title &&
-			title.episodes &&
-			typeof title.episodes === "object"
-		) {
-			const episodes = title.episodes;
-			if (
-				"displayableSeasons" in episodes &&
-				episodes.displayableSeasons &&
-				typeof episodes.displayableSeasons === "object"
-			) {
-				const seasons: Season[] =
-					(episodes.displayableSeasons.edges
-						?.map((edge) => ({
-							id: edge.node?.id,
-							season: edge.node?.season,
-							text: edge.node?.text,
-							number: edge.node?.season
-								? parseInt(edge.node.season, 10)
-								: undefined,
-							seasonNumber: edge.node?.season
-								? parseInt(edge.node.season, 10)
-								: undefined,
-						}))
-						.filter(
-							(s) => !!s && (!!s.id || s.number !== undefined),
-						) as Season[]) || [];
-				return { seasons };
-			}
-		}
-	}
-
-	// Fallback to old structure
-	if (Array.isArray(responseData)) return { seasons: responseData };
-	if ("seasons" in responseData && Array.isArray(responseData.seasons)) {
-		return { seasons: responseData.seasons };
-	}
-
-	return { seasons: [] };
-}
-
-async function fetchTitleEpisodes(
-	titleId: string,
-	seasonNumber: number,
-): Promise<EpisodesResponse> {
-	const response = await api.imdb.getTitleEpisodes.get({
-		query: { titleId, seasonNumber },
-	});
-
-	if (response.error) {
-		return { episodes: [] };
-	}
-
-	const responseData = response.data as
-		| EpisodesResponse
-		| { data?: EpisodesResponse; result?: EpisodesResponse }
-		| Episode[];
-
-	// Handle nested data structure: { data: { title: { episodes: { episodes: { edges: [...] } } } } }
-	if (!responseData || typeof responseData !== "object") {
-		return { episodes: [] };
-	}
-
-	// Check for { data: { title: { episodes: { episodes: { edges: [...] } } } } }
-	if (
-		"data" in responseData &&
-		responseData.data &&
-		typeof responseData.data === "object"
-	) {
-		const innerData = responseData.data;
-		if (
-			"title" in innerData &&
-			innerData.title &&
-			typeof innerData.title === "object"
-		) {
-			const title = innerData.title;
-			if (
-				"episodes" in title &&
-				title.episodes &&
-				typeof title.episodes === "object"
-			) {
-				const episodesObj = title.episodes;
-				if (
-					"episodes" in episodesObj &&
-					episodesObj.episodes &&
-					typeof episodesObj.episodes === "object"
-				) {
-					const episodes: Episode[] =
-						(episodesObj.episodes.edges
-							?.map((edge) => ({
-								id: edge.node?.id,
-								position: edge.position || edge.node?.position,
-								episodeNumber: edge.position || edge.node?.position,
-								number: edge.position || edge.node?.position,
-								plot: edge.node?.plot,
-							}))
-							.filter((e) => !!e) as Episode[]) || [];
-					return { episodes };
-				}
-			}
-		}
-	}
-
-	// Check for { title: { episodes: { episodes: { edges: [...] } } } }
-	if (
-		"title" in responseData &&
-		responseData.title &&
-		typeof responseData.title === "object"
-	) {
-		const title = responseData.title;
-		if (
-			"episodes" in title &&
-			title.episodes &&
-			typeof title.episodes === "object"
-		) {
-			const episodesObj = title.episodes;
-			if (
-				"episodes" in episodesObj &&
-				episodesObj.episodes &&
-				typeof episodesObj.episodes === "object"
-			) {
-				const episodes: Episode[] =
-					(episodesObj.episodes.edges
-						?.map((edge) => ({
-							id: edge.node?.id,
-							position: edge.position || edge.node?.position,
-							episodeNumber: edge.position || edge.node?.position,
-							number: edge.position || edge.node?.position,
-							plot: edge.node?.plot,
-						}))
-						.filter((e) => !!e) as Episode[]) || [];
-				return { episodes };
-			}
-		}
-	}
-
-	// Fallback to old structure
-	if (Array.isArray(responseData)) return { episodes: responseData };
-	if ("episodes" in responseData && Array.isArray(responseData.episodes)) {
-		return { episodes: responseData.episodes };
-	}
-
-	return { episodes: [] };
+	return { seasons };
 }
 
 async function fetchTitlePlot(titleId: string): Promise<string | null> {
 	try {
-		const response = await api.imdb.getTitlePlot.get({
-			query: { titleId },
+		const response = await api.v1.media.getTitlePlot.get({
+			query: { tt: titleId },
 		});
 
-		if (response.error) {
-			return null;
-		}
+		if (response.error) throw new Error(`API error: ${response.error.status}`);
 
-		const responseData = response.data as
-			| PlotResponse
-			| { data?: PlotResponse; result?: PlotResponse };
-
-		if (!responseData || typeof responseData !== "object") {
-			return null;
-		}
-
-		// Handle nested structures: { data: { title: { plot: { plotText: { plainText: "..." } } } } }
-		let plotText: string | undefined;
-
-		if (
-			"data" in responseData &&
-			responseData.data &&
-			typeof responseData.data === "object"
-		) {
-			const innerData = responseData.data;
-			if (
-				"title" in innerData &&
-				innerData.title &&
-				typeof innerData.title === "object"
-			) {
-				const title = innerData.title;
-				if ("plot" in title && title.plot && typeof title.plot === "object") {
-					plotText = title.plot.plotText?.plainText;
-				}
-			}
-		}
-
-		// Check for { title: { plot: { plotText: { plainText: "..." } } } } structure
-		if (
-			!plotText &&
-			"title" in responseData &&
-			responseData.title &&
-			typeof responseData.title === "object"
-		) {
-			const title = responseData.title;
-			if ("plot" in title && title.plot && typeof title.plot === "object") {
-				plotText = title.plot.plotText?.plainText;
-			}
-		}
-
-		return plotText || null;
+		const { data } = response;
+		if (!data.title.plot) return null;
+		return data.title.plot.plotText.plainText;
 	} catch (error) {
 		console.error("Error fetching title plot:", error);
 		return null;
 	}
-}
-
-interface MarkAllButtonProps {
-	imdbId: string;
-	seasons: Season[];
-	progress: Array<{
-		seasonNumber: number;
-		episodeNumber: number;
-		isWatched: boolean;
-	}>;
-	onMarkAll: (
-		episodesList: Array<{ seasonNumber: number; episodeNumber: number }>,
-		isWatched: boolean,
-	) => Promise<void>;
-	isLoading: boolean;
-}
-
-async function getAllEpisodes(
-	imdbId: string,
-	seasons: Season[],
-): Promise<Array<{ seasonNumber: number; episodeNumber: number }>> {
-	const allEpisodes: Array<{ seasonNumber: number; episodeNumber: number }> = [];
-
-	for (const season of seasons) {
-		const seasonNumber = season.number || season.seasonNumber || 1;
-		
-		// First try to use episodes from season data if available
-		if (season.episodes && Array.isArray(season.episodes) && season.episodes.length > 0) {
-			for (const episode of season.episodes) {
-				const episodeNumber =
-					episode.episodeNumber ||
-					episode.number ||
-					episode.position ||
-					season.episodes.indexOf(episode) + 1;
-				allEpisodes.push({ seasonNumber, episodeNumber });
-			}
-			continue;
-		}
-
-		// Otherwise fetch from API
-		try {
-			const response = await api.imdb.getTitleEpisodes.get({
-				query: { titleId: imdbId, seasonNumber },
-			});
-
-			if (response.error || !response.data) continue;
-
-			const responseData = response.data as any;
-			let episodes: any[] = [];
-
-			// Handle different response structures
-			if (
-				responseData.data?.title?.episodes?.episodes?.edges &&
-				Array.isArray(responseData.data.title.episodes.episodes.edges)
-			) {
-				episodes = responseData.data.title.episodes.episodes.edges.map(
-					(edge: any) => edge.node || edge,
-				);
-			} else if (
-				responseData.title?.episodes?.episodes?.edges &&
-				Array.isArray(responseData.title.episodes.episodes.edges)
-			) {
-				episodes = responseData.title.episodes.episodes.edges.map(
-					(edge: any) => edge.node || edge,
-				);
-			} else if (responseData.episodes?.edges && Array.isArray(responseData.episodes.edges)) {
-				episodes = responseData.episodes.edges.map((edge: any) => edge.node || edge);
-			} else if (Array.isArray(responseData.episodes)) {
-				episodes = responseData.episodes;
-			}
-
-			for (const episode of episodes) {
-				const episodeNumber =
-					episode.episodeNumber ||
-					episode.number ||
-					episode.position ||
-					episodes.indexOf(episode) + 1;
-				allEpisodes.push({ seasonNumber, episodeNumber });
-			}
-		} catch (error) {
-			console.error(`Error fetching episodes for season ${seasonNumber}:`, error);
-		}
-	}
-
-	return allEpisodes;
-}
-
-function MarkAllButton({
-	imdbId,
-	seasons,
-	progress,
-	onMarkAll,
-	isLoading,
-}: MarkAllButtonProps) {
-	const [allEpisodes, setAllEpisodes] = useState<
-		Array<{ seasonNumber: number; episodeNumber: number }>
-	>([]);
-	const [isFetchingEpisodes, setIsFetchingEpisodes] = useState(false);
-
-	// Create a map of watched episodes for quick lookup
-	const watchedMap = new Map<string, boolean>();
-	for (const ep of progress) {
-		if (ep.isWatched) {
-			watchedMap.set(`${ep.seasonNumber}-${ep.episodeNumber}`, true);
-		}
-	}
-
-	// Check if all episodes are watched
-	// We need to have fetched episodes and have progress data to determine this
-	const allWatched =
-		allEpisodes.length > 0 &&
-		allEpisodes.every(
-			(ep) => watchedMap.get(`${ep.seasonNumber}-${ep.episodeNumber}`) === true,
-		);
-	
-	// If we have progress but no episodes fetched yet, we can't determine if all are watched
-	const canDetermineAllWatched = allEpisodes.length > 0;
-
-	const handleClick = async () => {
-		if (allEpisodes.length === 0) {
-			setIsFetchingEpisodes(true);
-			try {
-				const episodes = await getAllEpisodes(imdbId, seasons);
-				setAllEpisodes(episodes);
-				await onMarkAll(episodes, !allWatched);
-			} catch (error) {
-				console.error("Error fetching episodes:", error);
-			} finally {
-				setIsFetchingEpisodes(false);
-			}
-		} else {
-			await onMarkAll(allEpisodes, !allWatched);
-		}
-	};
-
-	// Pre-fetch episodes when component mounts
-	useEffect(() => {
-		if (seasons.length > 0 && allEpisodes.length === 0) {
-			getAllEpisodes(imdbId, seasons).then(setAllEpisodes).catch(console.error);
-		}
-	}, [imdbId, seasons]);
-
-	return (
-		<button
-			type="button"
-			onClick={handleClick}
-			disabled={isLoading || isFetchingEpisodes}
-			className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-		>
-			<CheckCircle2 className="w-4 h-4" />
-			{isLoading || isFetchingEpisodes
-				? "Updating..."
-				: canDetermineAllWatched && allWatched
-					? "Remove from watched"
-					: "Mark all as watched"}
-		</button>
-	);
 }
 
 export function MediaDetailClient({ id }: { id: string }) {
@@ -869,16 +114,6 @@ export function MediaDetailClient({ id }: { id: string }) {
 		details?.titleType?.isSeries || details?.titleType?.canHaveEpisodes
 			? "tv"
 			: "movie";
-
-	// Debug: Log the structure to help identify the issue
-	if (details && typeof details === "object") {
-		console.log("Details structure:", {
-			keys: Object.keys(details),
-			hasTitleText: !!details.titleText,
-			hasData: !!details.data,
-			sample: JSON.stringify(details).substring(0, 500),
-		});
-	}
 
 	const { data: cast, isLoading: castLoading } = useQuery({
 		queryKey: ["titleCast", id],
@@ -932,8 +167,7 @@ export function MediaDetailClient({ id }: { id: string }) {
 			});
 			if (response.error) {
 				const errorMessage =
-					response.error.value?.message ||
-					"Failed to update progress";
+					response.error.value?.message || "Failed to update progress";
 				console.error("Progress update error:", response.error);
 				throw new Error(errorMessage);
 			}
@@ -1017,68 +251,16 @@ export function MediaDetailClient({ id }: { id: string }) {
 
 	if (!details) return null;
 
-	// Handle different possible response structures
-	// Try direct access first, then nested structures
+	// Extract properties from API response
 	const title =
 		details.titleText?.text ||
-		(typeof details.title === "object" &&
-		details.title !== null &&
-		"text" in details.title
-			? details.title.text
-			: undefined) ||
-		(typeof details.titleText === "string" ? details.titleText : undefined) ||
-		(typeof details.title === "string" ? details.title : undefined) ||
-		details.name ||
+		details.originalTitleText?.text ||
 		"Unknown Title";
-	const imageUrl =
-		details.primaryImage?.url || details.image?.url || details.poster;
-	const year =
-		(typeof details.releaseYear === "object" &&
-		details.releaseYear !== null &&
-		"year" in details.releaseYear
-			? details.releaseYear.year
-			: undefined) ||
-		details.year ||
-		(typeof details.releaseYear === "number" ? details.releaseYear : undefined);
-	const plot =
-		(typeof details.plot === "object" &&
-		details.plot !== null &&
-		"plotText" in details.plot &&
-		details.plot.plotText?.plainText
-			? details.plot.plotText.plainText
-			: undefined) ||
-		(typeof details.plot === "object" &&
-		details.plot !== null &&
-		"plainText" in details.plot
-			? details.plot.plainText
-			: undefined) ||
-		(typeof details.plot === "string" ? details.plot : undefined) ||
-		details.overview ||
-		details.description;
-	const rating =
-		details.ratingsSummary?.aggregateRating ||
-		details.rating ||
-		details.ratingsSummary?.rating ||
-		details.averageRating;
-	const voteCount =
-		details.ratingsSummary?.voteCount ||
-		details.voteCount ||
-		details.ratingsSummary?.totalVotes;
-	const genres = Array.isArray(details.genres)
-		? details.genres
-				.map((g) =>
-					typeof g === "object" && g !== null && "text" in g
-						? g.text
-						: String(g),
-				)
-				.filter((g): g is string => !!g)
-		: details.genres?.genres
-				?.map((g) => g.text || "")
-				.filter((g): g is string => !!g) || [];
+	const imageUrl = details.primaryImage?.url;
+	const year = details.releaseYear?.year;
 	const runtime = details.runtime?.seconds
 		? `${Math.floor(details.runtime.seconds / 60)} min`
-		: details.runtime?.displayRuntime ||
-			(details.runtimeMinutes ? `${details.runtimeMinutes} min` : null);
+		: null;
 
 	// Extract additional information
 	const originalTitle = details.originalTitleText?.text;
@@ -1114,17 +296,13 @@ export function MediaDetailClient({ id }: { id: string }) {
 	const officialLinks =
 		details.officialLinks?.edges
 			?.map((edge) => edge.node)
-			.filter((link): link is OfficialLink => !!link) || [];
+			.filter((link) => !!link) || [];
 
-	// Handle different possible response structures
-	const castList: CastEdge[] =
-		cast && "cast" in cast && cast.cast?.edges
-			? cast.cast.edges
-			: cast && "edges" in cast && cast.edges
-				? cast.edges
-				: [];
+	// Extract cast list from API response
+	const castList =
+		cast && "credits" in cast && cast.credits?.edges ? cast.credits.edges : [];
 
-	const seasonsList: Season[] =
+	const seasonsList =
 		seasons &&
 		typeof seasons === "object" &&
 		"seasons" in seasons &&
@@ -1174,29 +352,14 @@ export function MediaDetailClient({ id }: { id: string }) {
 							<div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
 								{year && <span>{year}</span>}
 								{runtime && mediaType === "movie" && <span>• {runtime}</span>}
-								{genres.length > 0 && <span>• {genres.join(", ")}</span>}
 							</div>
 						</div>
 
-						{rating && (
-							<div className="flex items-center gap-2">
-								<div className="text-2xl font-bold">{rating.toFixed(1)}</div>
-								<div className="text-sm text-muted-foreground">
-									/ 10
-									{voteCount && (
-										<span className="ml-1">
-											({voteCount.toLocaleString()} votes)
-										</span>
-									)}
-								</div>
-							</div>
-						)}
-
-						{(plot || plotText) && (
+						{plotText && (
 							<div>
 								<h2 className="text-lg font-semibold mb-2">Plot</h2>
 								<p className="text-muted-foreground leading-relaxed">
-									{plotText || plot}
+									{plotText}
 								</p>
 							</div>
 						)}
@@ -1261,33 +424,10 @@ export function MediaDetailClient({ id }: { id: string }) {
 							<h2 className="text-2xl font-semibold mb-4">Cast</h2>
 							<div className="flex gap-4 overflow-x-auto pb-4">
 								{castList.slice(0, 20).map((edge, index) => {
-									// Handle different response structures
-									const person = edge.node?.name || edge.node;
-									const name =
-										person &&
-										typeof person === "object" &&
-										"nameText" in person &&
-										person.nameText?.text
-											? person.nameText.text
-											: person &&
-													typeof person === "object" &&
-													"text" in person &&
-													typeof person.text === "string"
-												? person.text
-												: person &&
-														typeof person === "object" &&
-														"name" in person &&
-														typeof person.name === "string"
-													? person.name
-													: "Unknown";
-									const character =
-										edge.node?.characters?.[0]?.name ||
-										edge.characters?.[0]?.name ||
-										null;
-									const imageUrl =
-										person?.primaryImage?.url || edge.node?.primaryImage?.url;
-									const personId =
-										person?.id || edge.node?.id || `cast-${index}`;
+									const name = edge.node?.name?.nameText?.text || "Unknown";
+									const character = edge.node?.characters?.[0]?.name || null;
+									const imageUrl = edge.node?.name?.primaryImage?.url || null;
+									const personId = edge.node?.name?.id || `cast-${index}`;
 
 									return (
 										<div key={personId} className="shrink-0 w-32 space-y-2">

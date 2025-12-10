@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/eden";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useSession } from "@/lib/auth-client";
 import {
 	Tooltip,
-	TooltipTrigger,
 	TooltipContent,
+	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useSession } from "@/lib/auth-client";
+import { api } from "@/lib/eden";
 
 interface LikeButtonProps {
 	imdbId: string;
@@ -36,7 +36,7 @@ export function LikeButton({
 	const { data: isLikedData, isLoading } = useQuery({
 		queryKey: ["likeStatus", imdbId],
 		queryFn: async () => {
-			const response = await api.likes.check.get({
+			const response = await api.v1.likes.check.get({
 				query: { imdbId },
 			});
 			if (response.error) {
@@ -60,7 +60,7 @@ export function LikeButton({
 	// Toggle like mutation
 	const toggleLikeMutation = useMutation({
 		mutationFn: async () => {
-			const response = await api.likes.toggle.post({
+			const response = await api.v1.likes.toggle.post({
 				imdbId,
 				mediaType,
 			});

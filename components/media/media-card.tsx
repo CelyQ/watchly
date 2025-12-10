@@ -2,7 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { GetMostPopularResponse } from "@/types/imdb.type";
 import { LikeButton } from "./like-button";
+
+type MediaEdge =
+	GetMostPopularResponse["data"]["topMeterTitles"]["edges"][number];
 
 export function MediaCard({
 	item,
@@ -10,7 +14,7 @@ export function MediaCard({
 	priority = false,
 	initialLiked,
 }: {
-	item: any;
+	item: MediaEdge;
 	type: "tv" | "movie";
 	priority?: boolean;
 	initialLiked?: boolean;

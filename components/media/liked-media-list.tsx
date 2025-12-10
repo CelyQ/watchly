@@ -1,10 +1,10 @@
 "use client";
 
-import { api } from "@/lib/eden";
-import { LikedMediaWithDetails } from "@/server/likes";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
+import { api } from "@/lib/eden";
+import { LikedMediaWithDetails } from "@/server/likes";
 import { LikeButton } from "./like-button";
 
 interface LikedMediaCardProps {

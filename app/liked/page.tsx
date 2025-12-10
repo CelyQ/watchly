@@ -1,5 +1,5 @@
-import { getLikedMediaWithDetails } from "@/server/likes";
 import { LikedMediaList } from "@/components/media/liked-media-list";
+import { getLikedMediaWithDetails } from "@/server/likes";
 
 // Force dynamic rendering to ensure fresh data on every request
 export const dynamic = "force-dynamic";

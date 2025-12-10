@@ -1,19 +1,29 @@
-import { openapi } from '@elysiajs/openapi';
+import { openapi } from "@elysiajs/openapi";
 import { Elysia } from "elysia";
 
-import { imdbApiEndpoints } from "./imdb";
 import { tmdbApiEndpoints } from "./tmdb";
 import { likesApiEndpoints } from "./v1/likes";
+import { mediaApiEndpoints } from "./v1/media";
 import { progressApiEndpoints } from "./v1/progress";
 
 const v1 = new Elysia({ prefix: "/v1" })
 	.use(likesApiEndpoints)
 	.use(progressApiEndpoints)
+	.use(mediaApiEndpoints);
 
 const app = new Elysia({ prefix: "/api" })
-	.use(openapi())
+	.use(
+		openapi({
+			documentation: {
+				info: {
+					title: "Watchly API",
+					version: "1.0.0",
+					description: "API documentation for Watchly mobile app",
+				},
+			},
+		}),
+	)
 	.use(v1)
-	.use(imdbApiEndpoints)
 	.use(tmdbApiEndpoints)
 	.get("/", "Elysia is awesome");
 

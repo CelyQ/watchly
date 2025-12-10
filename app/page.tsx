@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { HomeContent } from "../components/home-content";
 import { getLikedStatusMap } from "@/server/likes";
+import { HomeContent } from "../components/home-content";
 
 function HomeSkeleton() {
 	return (

@@ -1,11 +1,8 @@
-import { auth } from "@/lib/auth";
-import { db } from "@/server/db";
-import {
-    episodeProgress,
-    movieProgress,
-} from "@/server/db/schema";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { db } from "@/server/db";
+import { episodeProgress, movieProgress } from "@/server/db/schema";
 
 export interface MovieProgress {
 	id: number;
@@ -222,9 +219,7 @@ export async function updateEpisodeProgress(
 }
 
 // Get all progress for a TV show (all episodes)
-export async function getTVShowProgress(
-	imdbId: string,
-): Promise<{
+export async function getTVShowProgress(imdbId: string): Promise<{
 	episodes: EpisodeProgress[];
 }> {
 	const session = await auth.api.getSession({
@@ -276,9 +271,7 @@ async function fetchIMDB(url: string) {
 	return response.json();
 }
 
-async function getTitleDetails(
-	titleId: string,
-): Promise<TitleDetails | null> {
+async function getTitleDetails(titleId: string): Promise<TitleDetails | null> {
 	try {
 		const { env } = await import("@/env");
 		const url = new URL(`https://${env.IMDB_API_HOST}/api/title/get-details`);
@@ -447,4 +440,3 @@ export async function getProgressWithDetails(): Promise<
 
 	return result;
 }
-

@@ -8,7 +8,8 @@
 		"start": "bun --bun next start",
 		"format": "bunx biome format --write",
 		"db:generate": "bunx drizzle-kit generate",
-		"db:migrate": "bunx drizzle-kit migrate"
+		"db:migrate": "bunx drizzle-kit migrate",
+		"openapi:generate": "bun run scripts/generate-openapi.ts"
 	},
 	"dependencies": {
 		"@elysiajs/eden": "^1.4.5",
