@@ -839,6 +839,7 @@ function MarkAllButton({
 
 	return (
 		<button
+			type="button"
 			onClick={handleClick}
 			disabled={isLoading || isFetchingEpisodes}
 			className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
@@ -901,7 +902,7 @@ export function MediaDetailClient({ id }: { id: string }) {
 	const { data: progressData } = useQuery({
 		queryKey: ["tvProgress", id],
 		queryFn: async () => {
-			const response = await api.progress.tv.get({
+			const response = await api.v1.progress.tv.get({
 				query: { imdbId: id },
 			});
 			if (response.error) {
@@ -924,7 +925,7 @@ export function MediaDetailClient({ id }: { id: string }) {
 			episodesList: Array<{ seasonNumber: number; episodeNumber: number }>;
 			isWatched: boolean;
 		}) => {
-			const response = await api.progress["mark-all-tv"].post({
+			const response = await api.v1.progress["mark-all-tv"].post({
 				imdbId: id,
 				episodes: episodesList,
 				isWatched,

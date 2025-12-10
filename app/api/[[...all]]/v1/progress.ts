@@ -1,11 +1,8 @@
-import { auth } from "@/lib/auth";
-import { db } from "@/server/db";
-import {
-    episodeProgress,
-    movieProgress,
-} from "@/server/db/schema";
 import { and, eq } from "drizzle-orm";
 import { Elysia, t } from "elysia";
+import { auth } from "@/lib/auth";
+import { db } from "@/server/db";
+import { episodeProgress, movieProgress } from "@/server/db/schema";
 
 // Helper function to get user ID from request headers
 async function getUserId(headers: Headers): Promise<string | null> {
@@ -255,10 +252,7 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 						eq(episodeProgress.imdbId, imdbId),
 					),
 				)
-				.orderBy(
-					episodeProgress.seasonNumber,
-					episodeProgress.episodeNumber,
-				);
+				.orderBy(episodeProgress.seasonNumber, episodeProgress.episodeNumber);
 
 			return { episodes };
 		},
@@ -385,4 +379,3 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			}),
 		},
 	);
-

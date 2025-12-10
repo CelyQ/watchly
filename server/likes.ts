@@ -1,9 +1,9 @@
+import { env } from "@/env";
+import { auth } from "@/lib/auth";
 import { db } from "@/server/db";
 import { likes } from "@/server/db/schema";
-import { auth } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { env } from "@/env";
 
 export interface Like {
 	id: number;

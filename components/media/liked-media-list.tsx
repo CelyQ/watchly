@@ -1,11 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
+import { LikedMediaWithDetails } from "@/server/likes";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { LikeButton } from "./like-button";
-import { LikedMediaWithDetails } from "@/server/likes";
 
 interface LikedMediaCardProps {
 	like: LikedMediaWithDetails;
@@ -95,7 +95,7 @@ export function LikedMediaList({ initialLikes }: LikedMediaListProps) {
 	const { data: likesData } = useQuery({
 		queryKey: ["likes"],
 		queryFn: async () => {
-			const response = await api.likes.list.get();
+			const response = await api.v1.likes.list.get();
 			if (response.error) {
 				return { likes: initialLikes };
 			}
