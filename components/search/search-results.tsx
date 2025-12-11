@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQueryState } from "nuqs";
 import { api } from "@/lib/eden";
 import { SearchResultCard } from "./search-result-card";
 
 interface SearchResult {
-	id: number;
+	id: string; // IMDB ID
 	media_type: "movie" | "tv";
 	title?: string;
 	name?: string;
@@ -19,7 +20,7 @@ interface SearchResult {
 }
 
 async function fetchSearchResults(query: string, page: number = 1) {
-	const response = await api.tmdb.search.get({
+	const response = await api.v1.media.search.get({
 		query: { query, page },
 	});
 
@@ -36,7 +37,7 @@ async function fetchSearchResults(query: string, page: number = 1) {
 	const results: SearchResult[] = data.results
 		.filter((item) => item.media_type === "movie" || item.media_type === "tv")
 		.map((item) => ({
-			id: item.id,
+			id: String(item.id), // Convert to string (IMDB ID)
 			media_type: item.media_type,
 			title: "title" in item ? item.title : undefined,
 			name: "name" in item ? item.name : undefined,
@@ -57,12 +58,11 @@ async function fetchSearchResults(query: string, page: number = 1) {
 }
 
 export function SearchResults({
-	query,
 	initialLikedStatus,
 }: {
-	query: string;
 	initialLikedStatus?: Record<string, boolean>;
 }) {
+	const [query] = useQueryState("q");
 	const observerTargetRef = useRef<HTMLDivElement>(null);
 
 	const {
@@ -74,14 +74,16 @@ export function SearchResults({
 		error,
 	} = useInfiniteQuery({
 		queryKey: ["search", query],
-		queryFn: ({ pageParam = 1 }) =>
-			fetchSearchResults(query, pageParam as number),
+		queryFn: ({ pageParam = 1 }) => {
+			if (!query) throw new Error("Query is required");
+			return fetchSearchResults(query, pageParam as number);
+		},
 		getNextPageParam: (lastPage, allPages) => {
 			if (allPages.length >= lastPage.total_pages) return undefined;
 			return allPages.length + 1;
 		},
 		initialPageParam: 1,
-		enabled: !!query && query.length > 0,
+		enabled: !!query && query.trim().length > 0,
 	});
 
 	// Intersection Observer for infinite scroll
@@ -110,7 +112,7 @@ export function SearchResults({
 		};
 	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-	if (!query || query.length === 0) {
+	if (!query || query.trim().length === 0) {
 		return null;
 	}
 

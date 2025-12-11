@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useQueryState } from "nuqs";
 import { MediaListWithSuspense } from "./media/media-list";
 import { SearchResults } from "./search/search-results";
 
@@ -9,16 +9,12 @@ interface HomeContentProps {
 }
 
 export function HomeContent({ initialLikedStatus }: HomeContentProps) {
-	const searchParams = useSearchParams();
-	const searchQuery = searchParams.get("q") || "";
+	const [searchQuery] = useQueryState("q");
 
 	return (
 		<div className="min-h-screen bg-background p-4 relative">
 			{searchQuery ? (
-				<SearchResults
-					query={searchQuery}
-					initialLikedStatus={initialLikedStatus}
-				/>
+				<SearchResults initialLikedStatus={initialLikedStatus} />
 			) : (
 				<>
 					<MediaListWithSuspense

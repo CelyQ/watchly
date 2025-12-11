@@ -1,7 +1,6 @@
 import { openapi } from "@elysiajs/openapi";
 import { Elysia } from "elysia";
 
-import { tmdbApiEndpoints } from "./tmdb";
 import { likesApiEndpoints } from "./v1/likes";
 import { mediaApiEndpoints } from "./v1/media";
 import { progressApiEndpoints } from "./v1/progress";
@@ -24,7 +23,6 @@ const app = new Elysia({ prefix: "/api" })
 		}),
 	)
 	.use(v1)
-	.use(tmdbApiEndpoints)
 	.get("/", "Elysia is awesome");
 
 export const GET = app.fetch;

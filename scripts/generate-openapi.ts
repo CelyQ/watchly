@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { openapi } from "@elysiajs/openapi";
 import { Elysia } from "elysia";
 import { mediaApiEndpoints } from "@/app/api/[[...all]]/v1/media";
-import { tmdbApiEndpoints } from "../app/api/[[...all]]/tmdb";
 import { likesApiEndpoints } from "../app/api/[[...all]]/v1/likes";
 import { progressApiEndpoints } from "../app/api/[[...all]]/v1/progress";
 
@@ -26,7 +25,6 @@ const app = new Elysia({ prefix: "/api" })
 		}),
 	)
 	.use(v1)
-	.use(tmdbApiEndpoints)
 	.get("/", "Elysia is awesome");
 
 // Fetch the OpenAPI spec from the /openapi/json endpoint

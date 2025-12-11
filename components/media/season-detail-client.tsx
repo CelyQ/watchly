@@ -4,35 +4,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
 import { EpisodeWatchedButton } from "./episode-watched-button";
 
-async function fetchTMDBId(imdbId: string): Promise<number | null> {
-	try {
-		const response = await api.tmdb.find.get({
-			query: { tt: imdbId },
-		});
-		if (response.error) {
-			console.error("Error fetching TMDB ID:", response.error);
-			return null;
-		}
-		return response.data?.id || null;
-	} catch (error) {
-		console.error("Error fetching TMDB ID:", error);
-		return null;
-	}
-}
-
 async function fetchSeasonImages(
-	tmdbId: number,
+	imdbId: string,
 	seasonNumber: number,
 ): Promise<string | null> {
 	try {
-		const response = await api.tmdb.season.get({
-			query: { id: tmdbId, seasonNumber },
+		const response = await api.v1.media.getSeasonImages.get({
+			query: { tt: imdbId, seasonNumber },
 		});
 		if (response.error) {
 			console.error("Error fetching season images:", response.error);
@@ -211,16 +194,10 @@ export function SeasonDetailClient({
 		queryFn: () => fetchTitleEpisodes(id, seasonNumber),
 	});
 
-	const { data: tmdbId } = useQuery({
-		queryKey: ["tmdbId", id],
-		queryFn: () => fetchTMDBId(id),
-		enabled: !!id,
-	});
-
 	const { data: seasonPoster, isLoading: seasonPosterLoading } = useQuery({
-		queryKey: ["seasonPoster", tmdbId, seasonNumber],
-		queryFn: () => (tmdbId ? fetchSeasonImages(tmdbId, seasonNumber) : null),
-		enabled: !!tmdbId,
+		queryKey: ["seasonPoster", id, seasonNumber],
+		queryFn: () => fetchSeasonImages(id, seasonNumber),
+		enabled: !!id,
 	});
 
 	// Fetch all seasons for the TV show
