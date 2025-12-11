@@ -71,12 +71,3 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 
 		return await tmdbClient.search({ query: searchQuery, page: Number(page) });
 	})
-	.get("/getExternalIds", async ({ query }) => {
-		const { id, mediaType } = query;
-		const mediaTypeSchema = z.enum(["movie", "tv"]);
-
-		if (Number.isNaN(id))
-			throw new Error("ID is required");
-
-		return await tmdbClient.getExternalIds({ id: Number(id), mediaType: mediaTypeSchema.parse(mediaType) });
-	});
