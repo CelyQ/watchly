@@ -60,6 +60,9 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 				imdbId: t.String(),
 				mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
 			}),
+			response: t.Object({
+				liked: t.Boolean(),
+			})
 		},
 	)
 	// Check if a media item is liked
@@ -89,6 +92,9 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 			query: t.Object({
 				imdbId: t.String(),
 			}),
+			response: t.Object({
+				liked: t.Boolean(),
+			})
 		},
 	)
 	// Get all liked media for the current user
@@ -109,4 +115,14 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 			.orderBy(likes.createdAt);
 
 		return { likes: userLikes };
-	});
+	}, {
+		response: t.Object({
+			likes: t.Array(t.Object({
+				id: t.Number(),
+				userId: t.String(),
+				imdbId: t.String(),
+				mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
+				createdAt: t.Date(),
+			}))
+		})
+	})

@@ -1,9 +1,7 @@
 import { openapi } from "@elysiajs/openapi";
 import { Elysia } from "elysia";
-
-import { likesApiEndpoints } from "./v1/likes";
-import { mediaApiEndpoints } from "./v1/media";
-import { progressApiEndpoints } from "./v1/progress";
+import { likesApiEndpoints, mediaApiEndpoints, progressApiEndpoints } from "./v1";
+import { toJSONSchema } from "zod";
 
 const v1 = new Elysia({ prefix: "/v1" })
 	.use(likesApiEndpoints)
@@ -20,10 +18,12 @@ const app = new Elysia({ prefix: "/api" })
 					description: "API documentation for Watchly mobile app",
 				},
 			},
+			mapJsonSchema: {
+				zod: toJSONSchema
+			}
 		}),
 	)
 	.use(v1)
-	.get("/", "Elysia is awesome");
 
 export const GET = app.fetch;
 export const POST = app.fetch;

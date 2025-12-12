@@ -49,6 +49,18 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			query: t.Object({
 				imdbId: t.String(),
 			}),
+			response: t.Object({
+				progress: t.Union([
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+					t.Null(),
+				]),
+			})
 		},
 	)
 	// Update movie progress
@@ -106,6 +118,18 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				imdbId: t.String(),
 				isWatched: t.Optional(t.Boolean()),
 			}),
+			response: t.Object({
+				progress: t.Union([
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+					t.Null(),
+				]),
+			})
 		},
 	)
 	// Get all movie progress for user
@@ -126,6 +150,16 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			.orderBy(movieProgress.updatedAt);
 
 		return { progress };
+	}, {
+		response: t.Object({
+			progress: t.Array(t.Object({
+				id: t.Number(),
+				userId: t.String(),
+				imdbId: t.String(),
+				isWatched: t.Boolean(),
+				updatedAt: t.Date(),
+			}))
+		})
 	})
 	// Get episode progress
 	.get(
@@ -163,6 +197,20 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				seasonNumber: t.Number(),
 				episodeNumber: t.Number(),
 			}),
+			response: t.Object({
+				progress: t.Union([
+					t.Object({
+					id: t.Number(),
+					userId: t.String(),
+					imdbId: t.String(),
+					seasonNumber: t.Number(),
+					episodeNumber: t.Number(),
+					isWatched: t.Boolean(),
+					updatedAt: t.Date(),
+				}),
+					t.Null(),
+				]),
+			})
 		},
 	)
 	// Update episode progress
@@ -226,6 +274,17 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				episodeNumber: t.Number(),
 				isWatched: t.Optional(t.Boolean()),
 			}),
+			response: t.Object({
+				progress: t.Union([t.Object({
+					id: t.Number(),
+					userId: t.String(),
+					imdbId: t.String(),
+					seasonNumber: t.Number(),
+					episodeNumber: t.Number(),
+					isWatched: t.Boolean(),
+					updatedAt: t.Date(),
+				}), t.Null()]),
+			})
 		},
 	)
 	// Get all TV show progress (episodes)
@@ -260,6 +319,17 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			query: t.Object({
 				imdbId: t.String(),
 			}),
+			response: t.Object({
+				episodes: t.Array(t.Object({
+					id: t.Number(),
+					userId: t.String(),
+					imdbId: t.String(),
+					seasonNumber: t.Number(),
+					episodeNumber: t.Number(),
+					isWatched: t.Boolean(),
+					updatedAt: t.Date(),
+				}))
+			})
 		},
 	)
 	// Get all progress for user (movies and TV shows)
@@ -292,6 +362,16 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			movies,
 			episodes,
 		};
+	}, {
+		response: t.Object({
+			movies: t.Array(t.Object({
+				id: t.Number(),
+				userId: t.String(),
+				imdbId: t.String(),
+				isWatched: t.Boolean(),
+				updatedAt: t.Date(),
+			}))
+		})
 	})
 	// Mark all episodes for a TV show as watched/unwatched
 	.post(
@@ -377,5 +457,16 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				),
 				isWatched: t.Boolean(),
 			}),
+			response: t.Object({
+				progress: t.Array(t.Object({
+					id: t.Number(),
+					userId: t.String(),
+					imdbId: t.String(),
+					seasonNumber: t.Number(),
+					episodeNumber: t.Number(),
+					isWatched: t.Boolean(),
+					updatedAt: t.Date(),
+				}))
+			})
 		},
 	);
