@@ -18,5 +18,6 @@ export const auth = betterAuth({
 			prompt: "select_account consent",
 		},
 	},
+	trustedOrigins: ["watchly-rn://"],
 	plugins: [nextCookies()],
 });
