@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { expo } from "@better-auth/expo";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/server/db";
 import { env } from "@/env";
@@ -19,5 +20,5 @@ export const auth = betterAuth({
 		},
 	},
 	trustedOrigins: ["watchly-rn://"],
-	plugins: [nextCookies()],
+	plugins: [nextCookies(), expo()],
 });
