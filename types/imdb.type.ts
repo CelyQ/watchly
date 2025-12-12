@@ -138,7 +138,10 @@ export interface GetTitleDetailsResponse {
 				__typename: "AkaConnection";
 				edges: {
 					node: {
-						attributes: string[];
+						attributes: Array<{
+							id: string;
+							text: string;
+						}>;
 						country: {
 							__typename: "DisplayableCountry";
 							id: string;
@@ -202,7 +205,9 @@ export interface GetTitleDetailsResponse {
 								plainText: string;
 							};
 						};
-						attributes: string[];
+						attributes: Array<{
+							text: string;
+						}>;
 						interestScore: {
 							__typename: "InterestScore";
 							usersInterested: number;

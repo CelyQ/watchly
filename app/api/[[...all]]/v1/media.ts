@@ -199,7 +199,12 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 						edges: t.Array(
 							t.Object({
 								node: t.Object({
-									attributes: t.Array(t.String()),
+									attributes: t.Array(
+										t.Object({
+											id: t.String(),
+											text: t.String(),
+										}),
+									),
 									country: t.Union([
 										t.Object({
 											__typename: t.Literal("DisplayableCountry"),
@@ -272,7 +277,11 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 											plainText: t.String(),
 										}),
 									}),
-									attributes: t.Array(t.String()),
+									attributes: t.Array(
+										t.Object({
+											text: t.String(),
+										}),
+									),
 									interestScore: t.Object({
 										__typename: t.Literal("InterestScore"),
 										usersInterested: t.Number(),
