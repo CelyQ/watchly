@@ -370,6 +370,15 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				imdbId: t.String(),
 				isWatched: t.Boolean(),
 				updatedAt: t.Date(),
+			})),
+			episodes: t.Array(t.Object({
+				id: t.Number(),
+				userId: t.String(),
+				imdbId: t.String(),
+				seasonNumber: t.Number(),
+				episodeNumber: t.Number(),
+				isWatched: t.Boolean(),
+				updatedAt: t.Date(),
 			}))
 		})
 	})
