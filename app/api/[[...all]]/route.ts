@@ -1,7 +1,11 @@
 import { openapi } from "@elysiajs/openapi";
 import { Elysia } from "elysia";
-import { likesApiEndpoints, mediaApiEndpoints, progressApiEndpoints } from "./v1";
 import { toJSONSchema } from "zod";
+import {
+	likesApiEndpoints,
+	mediaApiEndpoints,
+	progressApiEndpoints,
+} from "./v1";
 
 const v1 = new Elysia({ prefix: "/v1" })
 	.use(likesApiEndpoints)
@@ -19,11 +23,11 @@ const app = new Elysia({ prefix: "/api" })
 				},
 			},
 			mapJsonSchema: {
-				zod: toJSONSchema
-			}
+				zod: toJSONSchema,
+			},
 		}),
 	)
-	.use(v1)
+	.use(v1);
 
 export const GET = app.fetch;
 export const POST = app.fetch;

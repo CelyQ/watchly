@@ -1,4 +1,4 @@
-import { Elysia } from "elysia";
+import { Elysia, t } from "elysia";
 import { z } from "zod";
 import { env } from "@/env";
 import { ImdbClient } from "@/server/client/imdb";
@@ -7,67 +7,768 @@ import { TmdbClient } from "@/server/client/tmdb";
 const imdbClient = new ImdbClient(env.IMDB_API_KEY, env.IMDB_API_HOST);
 const tmdbClient = new TmdbClient(env.TMDB_API_KEY);
 
-
-
 export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
-	.get("/getMostPopular", async ({ query }) => {
-		const { limit, mediaType = "all" } = query;
-		const mediaTypeSchema = z.enum(["movie", "tv", "all"]);
+	.get(
+		"/getMostPopular",
+		async ({ query }) => {
+			const { limit, mediaType = "all" } = query;
+			const mediaTypeSchema = z.enum(["movie", "tv", "all"]);
 
-		return await imdbClient.getMostPopular({
-			limit: limit ? Number(limit) : undefined,
-			mediaType: mediaTypeSchema.parse(mediaType),
-		});
-	})
-	.get("/getTitleDetails", async ({ query }) => {
-		const { tt } = query;
+			return await imdbClient.getMostPopular({
+				limit: limit ? Number(limit) : undefined,
+				mediaType: mediaTypeSchema.parse(mediaType),
+			});
+		},
+		{
+			query: t.Object({
+				limit: t.Optional(t.Number()),
+				mediaType: t.Optional(
+					t.Union([t.Literal("movie"), t.Literal("tv"), t.Literal("all")]),
+				),
+			}),
+			response: t.Object({
+				topMeterTitles: t.Object({
+					edges: t.Array(
+						t.Object({
+							node: t.Object({
+								__typename: t.Literal("Title"),
+								id: t.String(),
+								titleText: t.Object({
+									text: t.String(),
+									isOriginalTitle: t.Boolean(),
+								}),
+								originalTitleText: t.Object({
+									text: t.String(),
+									isOriginalTitle: t.Boolean(),
+								}),
+								releaseYear: t.Object({
+									__typename: t.Literal("YearRange"),
+									year: t.Number(),
+									endYear: t.Union([t.Number(), t.Null()]),
+								}),
+								releaseDate: t.Object({
+									__typename: t.Literal("ReleaseDate"),
+									month: t.Number(),
+									day: t.Number(),
+									year: t.Number(),
+									country: t.Object({
+										id: t.String(),
+									}),
+									restriction: t.Union([t.String(), t.Null()]),
+									attributes: t.Array(
+										t.Object({
+											id: t.String(),
+											text: t.String(),
+										}),
+									),
+									displayableProperty: t.Object({
+										qualifiersInMarkdownList: t.Union([
+											t.Array(t.String()),
+											t.Null(),
+										]),
+									}),
+								}),
+								titleType: t.Object({
+									__typename: t.Literal("TitleType"),
+									id: t.String(),
+									text: t.String(),
+									categories: t.Array(
+										t.Object({
+											id: t.String(),
+											text: t.String(),
+											value: t.String(),
+										}),
+									),
+									canHaveEpisodes: t.Boolean(),
+									isEpisode: t.Boolean(),
+									isSeries: t.Boolean(),
+									displayableProperty: t.Object({
+										value: t.Object({
+											plainText: t.String(),
+										}),
+									}),
+								}),
+								primaryImage: t.Object({
+									__typename: t.Literal("Image"),
+									id: t.String(),
+									url: t.String(),
+									height: t.Number(),
+									width: t.Number(),
+								}),
+								meterRanking: t.Object({
+									__typename: t.Literal("TitleMeterRanking"),
+									currentRank: t.Number(),
+									rankChange: t.Object({
+										changeDirection: t.Union([
+											t.Literal("UP"),
+											t.Literal("DOWN"),
+											t.Literal("FLAT"),
+										]),
+										difference: t.Number(),
+									}),
+								}),
+							}),
+						}),
+					),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getTitleDetails",
+		async ({ query }) => {
+			const { tt } = query;
 
-		return await imdbClient.getTitleDetails({ tt });
-	})
-	.get("/getTitleEpisodes", async ({ query }) => {
-		const { tt, seasonNumber } = query;
+			return await imdbClient.getTitleDetails({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					__typename: t.Literal("Title"),
+					id: t.String(),
+					titleText: t.Object({
+						text: t.String(),
+						isOriginalTitle: t.Boolean(),
+					}),
+					originalTitleText: t.Object({
+						text: t.String(),
+						isOriginalTitle: t.Boolean(),
+					}),
+					releaseYear: t.Object({
+						__typename: t.Literal("YearRange"),
+						year: t.Number(),
+						endYear: t.Union([t.Number(), t.Null()]),
+					}),
+					releaseDate: t.Object({
+						__typename: t.Literal("ReleaseDate"),
+						month: t.Number(),
+						day: t.Number(),
+						year: t.Number(),
+						country: t.Object({
+							id: t.String(),
+						}),
+						restriction: t.Union([t.String(), t.Null()]),
+						attributes: t.Array(
+							t.Object({
+								id: t.String(),
+								text: t.String(),
+							}),
+						),
+						displayableProperty: t.Object({
+							qualifiersInMarkdownList: t.Union([
+								t.Array(t.String()),
+								t.Null(),
+							]),
+						}),
+					}),
+					titleType: t.Object({
+						__typename: t.Literal("TitleType"),
+						id: t.String(),
+						text: t.String(),
+						categories: t.Array(
+							t.Object({
+								id: t.String(),
+								text: t.String(),
+								value: t.String(),
+							}),
+						),
+						canHaveEpisodes: t.Boolean(),
+						isEpisode: t.Boolean(),
+						isSeries: t.Boolean(),
+						displayableProperty: t.Object({
+							value: t.Object({
+								plainText: t.String(),
+							}),
+						}),
+					}),
+					primaryImage: t.Object({
+						__typename: t.Literal("Image"),
+						id: t.String(),
+						url: t.String(),
+						height: t.Number(),
+						width: t.Number(),
+					}),
+					runtime: t.Object({
+						seconds: t.Number(),
+					}),
+					akas: t.Object({
+						__typename: t.Literal("AkaConnection"),
+						edges: t.Array(
+							t.Object({
+								node: t.Object({
+									attributes: t.Array(t.String()),
+									country: t.Union([
+										t.Object({
+											__typename: t.Literal("DisplayableCountry"),
+											id: t.String(),
+											text: t.String(),
+										}),
+										t.Null(),
+									]),
+									language: t.Union([t.String(), t.Null()]),
+									displayableProperty: t.Object({
+										__typename: t.Literal("DisplayableTitleAkaProperty"),
+										value: t.Object({
+											id: t.String(),
+											plainText: t.String(),
+										}),
+									}),
+								}),
+							}),
+						),
+						pageInfo: t.Object({
+							__typename: t.Literal("PageInfo"),
+							hasNextPage: t.Boolean(),
+							hasPreviousPage: t.Boolean(),
+							startCursor: t.Union([t.String(), t.Null()]),
+							endCursor: t.Union([t.String(), t.Null()]),
+						}),
+						total: t.Number(),
+					}),
+					alternateVersions: t.Object({
+						__typename: t.Literal("AlternateVersionConnection"),
+						edges: t.Array(t.Object({})),
+						total: t.Number(),
+						pageInfo: t.Object({
+							__typename: t.Literal("PageInfo"),
+							hasNextPage: t.Boolean(),
+							hasPreviousPage: t.Boolean(),
+							startCursor: t.Union([t.String(), t.Null()]),
+							endCursor: t.Union([t.String(), t.Null()]),
+						}),
+					}),
+					countriesOfOrigin: t.Object({
+						countries: t.Array(
+							t.Object({
+								__typename: t.Literal("CountryOfOrigin"),
+								id: t.String(),
+								text: t.String(),
+							}),
+						),
+					}),
+					filmingLocations: t.Object({
+						__typename: t.Literal("FilmingLocationConnection"),
+						pageInfo: t.Object({
+							__typename: t.Literal("PageInfo"),
+							hasNextPage: t.Boolean(),
+							hasPreviousPage: t.Boolean(),
+							startCursor: t.Union([t.String(), t.Null()]),
+							endCursor: t.Union([t.String(), t.Null()]),
+						}),
+						total: t.Number(),
+						edges: t.Array(
+							t.Object({
+								node: t.Object({
+									id: t.String(),
+									displayableProperty: t.Object({
+										__typename: t.Literal(
+											"DisplayableTitleFilmingLocationProperty",
+										),
+										value: t.Object({
+											id: t.String(),
+											plainText: t.String(),
+										}),
+									}),
+									attributes: t.Array(t.String()),
+									interestScore: t.Object({
+										__typename: t.Literal("InterestScore"),
+										usersInterested: t.Number(),
+										usersVoted: t.Number(),
+									}),
+								}),
+							}),
+						),
+					}),
+					officialLinks: t.Object({
+						edges: t.Array(
+							t.Object({
+								node: t.Object({
+									__typename: t.Literal("ExternalLink"),
+									url: t.String(),
+									label: t.String(),
+									externalLinkRegion: t.Union([t.String(), t.Null()]),
+								}),
+							}),
+						),
+					}),
+					spokenLanguages: t.Object({
+						spokenLanguages: t.Array(
+							t.Object({
+								__typename: t.Literal("SpokenLanguage"),
+								id: t.String(),
+								text: t.String(),
+								displayableProperty: t.Object({
+									__typename: t.Literal(
+										"DisplayableTitleSpokenLanguageProperty",
+									),
+									value: t.Object({
+										id: t.String(),
+										plainText: t.String(),
+									}),
+								}),
+							}),
+						),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getTitleEpisodes",
+		async ({ query }) => {
+			const { tt, seasonNumber } = query;
 
-		if (Number.isNaN(seasonNumber))
-			throw new Error("Season number is required");
+			if (Number.isNaN(seasonNumber))
+				throw new Error("Season number is required");
 
-		return await imdbClient.getTitleEpisodes({
-			tt,
-			seasonNumber: Number(seasonNumber),
-		});
-	})
-	.get("/getTitleSeasons", async ({ query }) => {
-		const { tt } = query;
+			return await imdbClient.getTitleEpisodes({
+				tt,
+				seasonNumber: Number(seasonNumber),
+			});
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+				seasonNumber: t.Number(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					episodes: t.Object({
+						episodes: t.Object({
+							edges: t.Array(
+								t.Object({
+									node: t.Object({
+										id: t.String(),
+										plot: t.Optional(
+											t.Union([
+												t.Object({
+													id: t.String(),
+													plotText: t.Object({
+														plainText: t.String(),
+													}),
+												}),
+												t.Null(),
+											]),
+										),
+									}),
+									position: t.Number(),
+								}),
+							),
+							pageInfo: t.Object({
+								__typename: t.Literal("PageInfo"),
+								hasNextPage: t.Boolean(),
+								hasPreviousPage: t.Boolean(),
+								startCursor: t.String(),
+								endCursor: t.String(),
+							}),
+							total: t.Number(),
+						}),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getTitleSeasons",
+		async ({ query }) => {
+			const { tt } = query;
 
-		return await imdbClient.getTitleSeasons({ tt });
-	})
-	.get("/getTitlePlot", async ({ query }) => {
-		const { tt } = query;
+			return await imdbClient.getTitleSeasons({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					episodes: t.Object({
+						displayableSeasons: t.Object({
+							edges: t.Array(
+								t.Object({
+									node: t.Object({
+										id: t.String(),
+										season: t.String(),
+										text: t.String(),
+									}),
+								}),
+							),
+							pageInfo: t.Object({
+								__typename: t.Literal("PageInfo"),
+								hasNextPage: t.Boolean(),
+								hasPreviousPage: t.Boolean(),
+								startCursor: t.String(),
+								endCursor: t.String(),
+							}),
+							total: t.Number(),
+						}),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getTitlePlot",
+		async ({ query }) => {
+			const { tt } = query;
 
-		return await imdbClient.getTitlePlot({ tt });
-	})
-	.get("/getTopCastCrew", async ({ query }) => {
-		const { tt } = query;
+			return await imdbClient.getTitlePlot({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					plot: t.Union([
+						t.Object({
+							id: t.String(),
+							plotText: t.Object({
+								plainText: t.String(),
+							}),
+						}),
+						t.Null(),
+					]),
+					type: t.Object({
+						__typename: t.Literal("TitleType"),
+						id: t.String(),
+						text: t.String(),
+						categories: t.Array(
+							t.Object({
+								id: t.String(),
+								text: t.String(),
+								value: t.String(),
+							}),
+						),
+						canHaveEpisodes: t.Boolean(),
+						isEpisode: t.Boolean(),
+						isSeries: t.Boolean(),
+						displayableProperty: t.Object({
+							value: t.Object({
+								plainText: t.String(),
+							}),
+						}),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getTopCastCrew",
+		async ({ query }) => {
+			const { tt } = query;
 
-		return await imdbClient.getTopCastCrew({ tt });
-	})
-	.get("/getFullCastCrew", async ({ query }) => {
-		const { tt } = query;
+			return await imdbClient.getTopCastCrew({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					titleType: t.Object({
+						__typename: t.Literal("TitleType"),
+						id: t.String(),
+						text: t.String(),
+						categories: t.Array(
+							t.Object({
+								id: t.String(),
+								text: t.String(),
+								value: t.String(),
+							}),
+						),
+						canHaveEpisodes: t.Boolean(),
+						isEpisode: t.Boolean(),
+						isSeries: t.Boolean(),
+						displayableProperty: t.Object({
+							value: t.Object({
+								plainText: t.String(),
+							}),
+						}),
+					}),
+					principalCredits: t.Array(
+						t.Object({
+							credits: t.Array(
+								t.Union([
+									t.Object({
+										__typename: t.Literal("Crew"),
+									}),
+									t.Object({
+										__typename: t.Literal("Cast"),
+										characters: t.Array(
+											t.Object({
+												id: t.String(),
+												name: t.String(),
+											}),
+										),
+										name: t.Object({
+											__typename: t.Literal("Name"),
+											id: t.String(),
+											nameText: t.Object({
+												text: t.String(),
+											}),
+											primaryImage: t.Union([
+												t.Object({
+													__typename: t.Literal("Image"),
+													id: t.String(),
+													url: t.String(),
+													height: t.Number(),
+													width: t.Number(),
+												}),
+												t.Null(),
+											]),
+										}),
+									}),
+								]),
+							),
+						}),
+					),
+					credits: t.Object({
+						__typename: t.Literal("CreditConnection"),
+						edges: t.Array(
+							t.Object({
+								node: t.Object({
+									__typename: t.Literal("Cast"),
+									characters: t.Array(
+										t.Object({
+											id: t.String(),
+											name: t.String(),
+										}),
+									),
+									name: t.Object({
+										__typename: t.Literal("Name"),
+										id: t.String(),
+										nameText: t.Object({
+											text: t.String(),
+										}),
+										primaryImage: t.Union([
+											t.Object({
+												__typename: t.Literal("Image"),
+												id: t.String(),
+												url: t.String(),
+												height: t.Number(),
+												width: t.Number(),
+											}),
+											t.Null(),
+										]),
+									}),
+								}),
+							}),
+						),
+						total: t.Number(),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getFullCastCrew",
+		async ({ query }) => {
+			const { tt } = query;
 
-		return await imdbClient.getFullCastCrew({ tt });
-	})
-	.get("/getSeasonImages", async ({ query }) => {
-		const { tt, seasonNumber } = query;
+			return await imdbClient.getFullCastCrew({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					titleType: t.Object({
+						__typename: t.Literal("TitleType"),
+						id: t.String(),
+						text: t.String(),
+						categories: t.Array(
+							t.Object({
+								id: t.String(),
+								text: t.String(),
+								value: t.String(),
+							}),
+						),
+						canHaveEpisodes: t.Boolean(),
+						isEpisode: t.Boolean(),
+						isSeries: t.Boolean(),
+						displayableProperty: t.Object({
+							value: t.Object({
+								plainText: t.String(),
+							}),
+						}),
+					}),
+					principalCredits: t.Array(
+						t.Object({
+							credits: t.Array(
+								t.Union([
+									t.Object({
+										__typename: t.Literal("Crew"),
+									}),
+									t.Object({
+										__typename: t.Literal("Cast"),
+										characters: t.Array(
+											t.Object({
+												id: t.String(),
+												name: t.String(),
+											}),
+										),
+										name: t.Object({
+											__typename: t.Literal("Name"),
+											id: t.String(),
+											nameText: t.Object({
+												text: t.String(),
+											}),
+											primaryImage: t.Union([
+												t.Object({
+													__typename: t.Literal("Image"),
+													id: t.String(),
+													url: t.String(),
+													height: t.Number(),
+													width: t.Number(),
+												}),
+												t.Null(),
+											]),
+										}),
+									}),
+								]),
+							),
+						}),
+					),
+					credits: t.Object({
+						__typename: t.Literal("CreditConnection"),
+						edges: t.Array(
+							t.Object({
+								node: t.Object({
+									__typename: t.Literal("Cast"),
+									characters: t.Array(
+										t.Object({
+											id: t.String(),
+											name: t.String(),
+										}),
+									),
+									name: t.Object({
+										__typename: t.Literal("Name"),
+										id: t.String(),
+										nameText: t.Object({
+											text: t.String(),
+										}),
+										primaryImage: t.Union([
+											t.Object({
+												__typename: t.Literal("Image"),
+												id: t.String(),
+												url: t.String(),
+												height: t.Number(),
+												width: t.Number(),
+											}),
+											t.Null(),
+										]),
+									}),
+								}),
+							}),
+						),
+						total: t.Number(),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getSeasonImages",
+		async ({ query }) => {
+			const { tt, seasonNumber } = query;
 
-		if (Number.isNaN(seasonNumber))
-			throw new Error("Season number is required");
+			if (Number.isNaN(seasonNumber))
+				throw new Error("Season number is required");
 
-		return await tmdbClient.getSeasonImages({ tt, seasonNumber: Number(seasonNumber) });
-	})
-	.get("/search", async ({ query }) => {
-		const { query: searchQuery, page } = query;
+			return await tmdbClient.getSeasonImages({
+				tt,
+				seasonNumber: Number(seasonNumber),
+			});
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+				seasonNumber: t.Number(),
+			}),
+			response: t.Object({
+				id: t.Number(),
+				posters: t.Array(
+					t.Object({
+						aspect_ratio: t.Number(),
+						height: t.Number(),
+						iso_3166_1: t.Union([t.String(), t.Null()]),
+						iso_639_1: t.Union([t.String(), t.Null()]),
+						file_path: t.String(),
+						vote_average: t.Number(),
+						vote_count: t.Number(),
+						width: t.Number(),
+					}),
+				),
+			}),
+		},
+	)
+	.get(
+		"/search",
+		async ({ query }) => {
+			const { query: searchQuery, page } = query;
 
-		if (Number.isNaN(page))
-			throw new Error("Page is required");
+			if (Number.isNaN(page)) throw new Error("Page is required");
 
-		return await tmdbClient.search({ query: searchQuery, page: Number(page) });
-	})
+			return await tmdbClient.search({
+				query: searchQuery,
+				page: Number(page),
+			});
+		},
+		{
+			query: t.Object({
+				query: t.String(),
+				page: t.Number(),
+			}),
+			response: t.Object({
+				page: t.Number(),
+				results: t.Array(
+					t.Union([
+						t.Object({
+							adult: t.Boolean(),
+							backdrop_path: t.Union([t.String(), t.Null()]),
+							id: t.String(),
+							title: t.String(),
+							original_language: t.String(),
+							original_title: t.String(),
+							overview: t.String(),
+							poster_path: t.Union([t.String(), t.Null()]),
+							media_type: t.Literal("movie"),
+							genre_ids: t.Array(t.Number()),
+							popularity: t.Number(),
+							release_date: t.String(),
+							video: t.Boolean(),
+							vote_average: t.Number(),
+							vote_count: t.Number(),
+						}),
+						t.Object({
+							adult: t.Boolean(),
+							backdrop_path: t.Union([t.String(), t.Null()]),
+							id: t.String(),
+							name: t.String(),
+							original_language: t.String(),
+							original_name: t.String(),
+							overview: t.String(),
+							poster_path: t.Union([t.String(), t.Null()]),
+							media_type: t.Literal("tv"),
+							genre_ids: t.Array(t.Number()),
+							popularity: t.Number(),
+							first_air_date: t.String(),
+							vote_average: t.Number(),
+							vote_count: t.Number(),
+							origin_country: t.Array(t.String()),
+						}),
+					]),
+				),
+				total_pages: t.Number(),
+				total_results: t.Number(),
+			}),
+		},
+	);

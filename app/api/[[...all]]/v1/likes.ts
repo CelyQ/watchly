@@ -62,7 +62,7 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 			}),
 			response: t.Object({
 				liked: t.Boolean(),
-			})
+			}),
 		},
 	)
 	// Check if a media item is liked
@@ -94,35 +94,41 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 			}),
 			response: t.Object({
 				liked: t.Boolean(),
-			})
+			}),
 		},
 	)
 	// Get all liked media for the current user
-	.get("/list", async ({ request }) => {
-		const headers = new Headers();
-		request.headers.forEach((value, key) => {
-			headers.set(key, value);
-		});
-		const userId = await getUserId(headers);
-		if (!userId) {
-			return { likes: [] };
-		}
+	.get(
+		"/list",
+		async ({ request }) => {
+			const headers = new Headers();
+			request.headers.forEach((value, key) => {
+				headers.set(key, value);
+			});
+			const userId = await getUserId(headers);
+			if (!userId) {
+				return { likes: [] };
+			}
 
-		const userLikes = await db
-			.select()
-			.from(likes)
-			.where(eq(likes.userId, userId))
-			.orderBy(likes.createdAt);
+			const userLikes = await db
+				.select()
+				.from(likes)
+				.where(eq(likes.userId, userId))
+				.orderBy(likes.createdAt);
 
-		return { likes: userLikes };
-	}, {
-		response: t.Object({
-			likes: t.Array(t.Object({
-				id: t.Number(),
-				userId: t.String(),
-				imdbId: t.String(),
-				mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
-				createdAt: t.Date(),
-			}))
-		})
-	})
+			return { likes: userLikes };
+		},
+		{
+			response: t.Object({
+				likes: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
+						createdAt: t.Date(),
+					}),
+				),
+			}),
+		},
+	);

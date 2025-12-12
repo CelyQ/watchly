@@ -60,7 +60,7 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 					}),
 					t.Null(),
 				]),
-			})
+			}),
 		},
 	)
 	// Update movie progress
@@ -129,38 +129,44 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 					}),
 					t.Null(),
 				]),
-			})
+			}),
 		},
 	)
 	// Get all movie progress for user
-	.get("/movies", async ({ request }) => {
-		const headers = new Headers();
-		request.headers.forEach((value, key) => {
-			headers.set(key, value);
-		});
-		const userId = await getUserId(headers);
-		if (!userId) {
-			return { progress: [] };
-		}
+	.get(
+		"/movies",
+		async ({ request }) => {
+			const headers = new Headers();
+			request.headers.forEach((value, key) => {
+				headers.set(key, value);
+			});
+			const userId = await getUserId(headers);
+			if (!userId) {
+				return { progress: [] };
+			}
 
-		const progress = await db
-			.select()
-			.from(movieProgress)
-			.where(eq(movieProgress.userId, userId))
-			.orderBy(movieProgress.updatedAt);
+			const progress = await db
+				.select()
+				.from(movieProgress)
+				.where(eq(movieProgress.userId, userId))
+				.orderBy(movieProgress.updatedAt);
 
-		return { progress };
-	}, {
-		response: t.Object({
-			progress: t.Array(t.Object({
-				id: t.Number(),
-				userId: t.String(),
-				imdbId: t.String(),
-				isWatched: t.Boolean(),
-				updatedAt: t.Date(),
-			}))
-		})
-	})
+			return { progress };
+		},
+		{
+			response: t.Object({
+				progress: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+				),
+			}),
+		},
+	)
 	// Get episode progress
 	.get(
 		"/episode",
@@ -200,17 +206,17 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			response: t.Object({
 				progress: t.Union([
 					t.Object({
-					id: t.Number(),
-					userId: t.String(),
-					imdbId: t.String(),
-					seasonNumber: t.Number(),
-					episodeNumber: t.Number(),
-					isWatched: t.Boolean(),
-					updatedAt: t.Date(),
-				}),
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						seasonNumber: t.Number(),
+						episodeNumber: t.Number(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
 					t.Null(),
 				]),
-			})
+			}),
 		},
 	)
 	// Update episode progress
@@ -275,16 +281,19 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				isWatched: t.Optional(t.Boolean()),
 			}),
 			response: t.Object({
-				progress: t.Union([t.Object({
-					id: t.Number(),
-					userId: t.String(),
-					imdbId: t.String(),
-					seasonNumber: t.Number(),
-					episodeNumber: t.Number(),
-					isWatched: t.Boolean(),
-					updatedAt: t.Date(),
-				}), t.Null()]),
-			})
+				progress: t.Union([
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						seasonNumber: t.Number(),
+						episodeNumber: t.Number(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+					t.Null(),
+				]),
+			}),
 		},
 	)
 	// Get all TV show progress (episodes)
@@ -320,68 +329,78 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				imdbId: t.String(),
 			}),
 			response: t.Object({
-				episodes: t.Array(t.Object({
-					id: t.Number(),
-					userId: t.String(),
-					imdbId: t.String(),
-					seasonNumber: t.Number(),
-					episodeNumber: t.Number(),
-					isWatched: t.Boolean(),
-					updatedAt: t.Date(),
-				}))
-			})
+				episodes: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						seasonNumber: t.Number(),
+						episodeNumber: t.Number(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+				),
+			}),
 		},
 	)
 	// Get all progress for user (movies and TV shows)
-	.get("/all", async ({ request }) => {
-		const headers = new Headers();
-		request.headers.forEach((value, key) => {
-			headers.set(key, value);
-		});
-		const userId = await getUserId(headers);
-		if (!userId) {
+	.get(
+		"/all",
+		async ({ request }) => {
+			const headers = new Headers();
+			request.headers.forEach((value, key) => {
+				headers.set(key, value);
+			});
+			const userId = await getUserId(headers);
+			if (!userId) {
+				return {
+					movies: [],
+					episodes: [],
+				};
+			}
+
+			const movies = await db
+				.select()
+				.from(movieProgress)
+				.where(eq(movieProgress.userId, userId))
+				.orderBy(movieProgress.updatedAt);
+
+			const episodes = await db
+				.select()
+				.from(episodeProgress)
+				.where(eq(episodeProgress.userId, userId))
+				.orderBy(episodeProgress.updatedAt);
+
 			return {
-				movies: [],
-				episodes: [],
+				movies,
+				episodes,
 			};
-		}
-
-		const movies = await db
-			.select()
-			.from(movieProgress)
-			.where(eq(movieProgress.userId, userId))
-			.orderBy(movieProgress.updatedAt);
-
-		const episodes = await db
-			.select()
-			.from(episodeProgress)
-			.where(eq(episodeProgress.userId, userId))
-			.orderBy(episodeProgress.updatedAt);
-
-		return {
-			movies,
-			episodes,
-		};
-	}, {
-		response: t.Object({
-			movies: t.Array(t.Object({
-				id: t.Number(),
-				userId: t.String(),
-				imdbId: t.String(),
-				isWatched: t.Boolean(),
-				updatedAt: t.Date(),
-			})),
-			episodes: t.Array(t.Object({
-				id: t.Number(),
-				userId: t.String(),
-				imdbId: t.String(),
-				seasonNumber: t.Number(),
-				episodeNumber: t.Number(),
-				isWatched: t.Boolean(),
-				updatedAt: t.Date(),
-			}))
-		})
-	})
+		},
+		{
+			response: t.Object({
+				movies: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+				),
+				episodes: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						seasonNumber: t.Number(),
+						episodeNumber: t.Number(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+				),
+			}),
+		},
+	)
 	// Mark all episodes for a TV show as watched/unwatched
 	.post(
 		"/mark-all-tv",
@@ -467,15 +486,17 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				isWatched: t.Boolean(),
 			}),
 			response: t.Object({
-				progress: t.Array(t.Object({
-					id: t.Number(),
-					userId: t.String(),
-					imdbId: t.String(),
-					seasonNumber: t.Number(),
-					episodeNumber: t.Number(),
-					isWatched: t.Boolean(),
-					updatedAt: t.Date(),
-				}))
-			})
+				progress: t.Array(
+					t.Object({
+						id: t.Number(),
+						userId: t.String(),
+						imdbId: t.String(),
+						seasonNumber: t.Number(),
+						episodeNumber: t.Number(),
+						isWatched: t.Boolean(),
+						updatedAt: t.Date(),
+					}),
+				),
+			}),
 		},
 	);
