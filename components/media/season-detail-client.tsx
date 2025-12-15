@@ -76,7 +76,13 @@ async function fetchTitleEpisodes(titleId: string, seasonNumber: number) {
 	// and Eden wraps it in .data, so response.data is that structure
 	const { data } = response;
 
-	if (!data || !data.title || !data.title.episodes || !data.title.episodes.episodes || !data.title.episodes.episodes.edges) {
+	if (
+		!data ||
+		!data.title ||
+		!data.title.episodes ||
+		!data.title.episodes.episodes ||
+		!data.title.episodes.episodes.edges
+	) {
 		return { episodes: [] };
 	}
 
@@ -104,7 +110,13 @@ async function fetchTitleSeasons(titleId: string) {
 	// and Eden wraps it in .data, so response.data is that structure
 	const { data } = response;
 
-	if (!data || !data.title || !data.title.episodes || !data.title.episodes.displayableSeasons || !data.title.episodes.displayableSeasons.edges) {
+	if (
+		!data ||
+		!data.title ||
+		!data.title.episodes ||
+		!data.title.episodes.displayableSeasons ||
+		!data.title.episodes.displayableSeasons.edges
+	) {
 		return { seasons: [] };
 	}
 
@@ -188,9 +200,9 @@ export function SeasonDetailClient({
 				query: { imdbId: id },
 			});
 			if (response.error) {
-				return { episodes: [] };
+				return { episodes: [], tvShowProgress: null };
 			}
-			return response.data || { episodes: [] };
+			return response.data || { episodes: [], tvShowProgress: null };
 		},
 		enabled: !!id && !!session?.user,
 	});
@@ -243,8 +255,9 @@ export function SeasonDetailClient({
 	const markUntilMutation = useMutation({
 		mutationFn: async ({ episodeNumber }: { episodeNumber: number }) => {
 			// Get episodesPerSeason from tvShowProgress
-			const episodesPerSeason = progressData?.tvShowProgress?.episodesPerSeason || [];
-			
+			const episodesPerSeason =
+				progressData?.tvShowProgress?.episodesPerSeason || [];
+
 			if (episodesPerSeason.length === 0) {
 				throw new Error("Show structure not available. Please try again.");
 			}
