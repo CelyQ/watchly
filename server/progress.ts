@@ -1,8 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { env } from "@/env";
 import { auth } from "@/lib/auth";
+import { ImdbClient } from "@/server/client/imdb";
 import { db } from "@/server/db";
-import { episodeProgress, movieProgress } from "@/server/db/schema";
+import {
+	episodeProgress,
+	movieProgress,
+	tvShowProgress,
+} from "@/server/db/schema";
 
 export interface MovieProgress {
 	id: number;
@@ -22,7 +28,19 @@ export interface EpisodeProgress {
 	updatedAt: Date | string;
 }
 
-export async function getMovieProgressForUser(): Promise<MovieProgress[]> {
+export interface TVShowProgress {
+	id: number;
+	userId: string;
+	imdbId: string;
+	totalSeasons: number;
+	episodesPerSeason: number[];
+	lastWatchedSeason: number | null;
+	lastWatchedEpisode: number | null;
+	isFullyWatched: boolean;
+	updatedAt: Date | string;
+}
+
+export async function getAllMovieProgress(): Promise<MovieProgress[]> {
 	const session = await auth.api.getSession({
 		headers: await headers(),
 	});
@@ -115,7 +133,7 @@ export async function updateMovieProgress(
 	}
 }
 
-export async function getEpisodeProgressForUser(): Promise<EpisodeProgress[]> {
+export async function getAllEpisodeProgress(): Promise<EpisodeProgress[]> {
 	const session = await auth.api.getSession({
 		headers: await headers(),
 	});
@@ -191,6 +209,7 @@ export async function updateEpisodeProgress(
 		)
 		.limit(1);
 
+	let result: EpisodeProgress;
 	if (existing.length > 0) {
 		const [updated] = await db
 			.update(episodeProgress)
@@ -201,7 +220,7 @@ export async function updateEpisodeProgress(
 			.where(eq(episodeProgress.id, existing[0].id))
 			.returning();
 
-		return updated;
+		result = updated;
 	} else {
 		const [created] = await db
 			.insert(episodeProgress)
@@ -214,20 +233,238 @@ export async function updateEpisodeProgress(
 			})
 			.returning();
 
-		return created;
+		result = created;
+	}
+
+	// Sync TV show progress after updating episode
+	await syncTVShowProgress(session.user.id, imdbId).catch((error) => {
+		console.error("Error syncing TV show progress:", error);
+		// Don't throw - episode update succeeded, sync can fail silently
+	});
+
+	return result;
+}
+
+// Helper function to fetch TV show structure from IMDB
+async function fetchTVShowStructure(
+	imdbId: string,
+): Promise<{ totalSeasons: number; episodesPerSeason: number[] } | null> {
+	try {
+		const imdbClient = new ImdbClient(env.IMDB_API_KEY, env.IMDB_API_HOST);
+		const seasonsData = await imdbClient.getTitleSeasons({ tt: imdbId });
+
+		if (
+			!seasonsData?.title?.episodes?.displayableSeasons?.edges ||
+			seasonsData.title.episodes.displayableSeasons.edges.length === 0
+		) {
+			return null;
+		}
+
+		const seasons = seasonsData.title.episodes.displayableSeasons.edges;
+		const totalSeasons = seasons.length;
+		const episodesPerSeason: number[] = [];
+
+		// Fetch episode count for each season
+		for (const seasonEdge of seasons) {
+			const seasonNumber = seasonEdge.node?.season
+				? parseInt(seasonEdge.node.season, 10)
+				: 1;
+
+			try {
+				const episodesData = await imdbClient.getTitleEpisodes({
+					tt: imdbId,
+					seasonNumber,
+				});
+
+				const episodeCount =
+					episodesData?.title?.episodes?.episodes?.edges?.length || 0;
+				episodesPerSeason.push(episodeCount);
+			} catch (error) {
+				console.error(
+					`Error fetching episodes for season ${seasonNumber}:`,
+					error,
+				);
+				episodesPerSeason.push(0);
+			}
+		}
+
+		return { totalSeasons, episodesPerSeason };
+	} catch (error) {
+		console.error("Error fetching TV show structure:", error);
+		return null;
 	}
 }
 
-// Get all progress for a TV show (all episodes)
+// Helper function to calculate if TV show is fully watched
+async function calculateIsFullyWatched(
+	userId: string,
+	imdbId: string,
+	totalSeasons: number,
+	episodesPerSeason: number[],
+): Promise<boolean> {
+	// Get all watched episodes
+	const watchedEpisodes = await db
+		.select()
+		.from(episodeProgress)
+		.where(
+			and(
+				eq(episodeProgress.userId, userId),
+				eq(episodeProgress.imdbId, imdbId),
+				eq(episodeProgress.isWatched, true),
+			),
+		);
+
+	// Count watched episodes per season
+	const watchedCounts = new Map<string, number>();
+	for (const ep of watchedEpisodes) {
+		const key = `${ep.seasonNumber}-${ep.episodeNumber}`;
+		watchedCounts.set(key, (watchedCounts.get(key) || 0) + 1);
+	}
+
+	// Check if all episodes are watched
+	for (let season = 1; season <= totalSeasons; season++) {
+		const expectedEpisodes = episodesPerSeason[season - 1] || 0;
+		let watchedInSeason = 0;
+
+		for (let episode = 1; episode <= expectedEpisodes; episode++) {
+			const key = `${season}-${episode}`;
+			if (watchedCounts.has(key)) {
+				watchedInSeason++;
+			}
+		}
+
+		if (watchedInSeason !== expectedEpisodes) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+// Helper function to get last watched episode (most recently updated)
+async function getLastWatchedEpisode(
+	userId: string,
+	imdbId: string,
+): Promise<{ season: number; episode: number } | null> {
+	const sortedByDate = await db
+		.select()
+		.from(episodeProgress)
+		.where(
+			and(
+				eq(episodeProgress.userId, userId),
+				eq(episodeProgress.imdbId, imdbId),
+				eq(episodeProgress.isWatched, true),
+			),
+		)
+		.orderBy(desc(episodeProgress.updatedAt))
+		.limit(1);
+
+	if (sortedByDate.length === 0) {
+		return null;
+	}
+
+	return {
+		season: sortedByDate[0].seasonNumber,
+		episode: sortedByDate[0].episodeNumber,
+	};
+}
+
+// Initialize or update TV show progress
+async function syncTVShowProgress(
+	userId: string,
+	imdbId: string,
+): Promise<TVShowProgress | null> {
+	// Check if tvShowProgress exists
+	const existing = await db
+		.select()
+		.from(tvShowProgress)
+		.where(
+			and(eq(tvShowProgress.userId, userId), eq(tvShowProgress.imdbId, imdbId)),
+		)
+		.limit(1);
+
+	// Fetch show structure (try to get fresh data, but use existing if fetch fails)
+	const structure = await fetchTVShowStructure(imdbId).catch((error) => {
+		console.error("Error fetching TV show structure:", error);
+		return null;
+	});
+
+	// If we can't fetch structure and don't have existing data, we can't proceed
+	if (!structure && existing.length === 0) {
+		return null;
+	}
+
+	// Get last watched episode
+	const lastWatched = await getLastWatchedEpisode(userId, imdbId);
+
+	// Calculate if fully watched (only if we have structure)
+	const isFullyWatched = structure
+		? await calculateIsFullyWatched(
+				userId,
+				imdbId,
+				structure.totalSeasons,
+				structure.episodesPerSeason,
+			)
+		: existing[0]?.isFullyWatched || false;
+
+	if (existing.length > 0) {
+		// Update existing
+		const [updated] = await db
+			.update(tvShowProgress)
+			.set({
+				totalSeasons: structure?.totalSeasons ?? existing[0].totalSeasons,
+				episodesPerSeason:
+					structure?.episodesPerSeason ??
+					(existing[0].episodesPerSeason as number[]),
+				lastWatchedSeason: lastWatched?.season || null,
+				lastWatchedEpisode: lastWatched?.episode || null,
+				isFullyWatched,
+				updatedAt: new Date(),
+			})
+			.where(eq(tvShowProgress.id, existing[0].id))
+			.returning();
+
+		return {
+			...updated,
+			episodesPerSeason: updated.episodesPerSeason as number[],
+		};
+	} else {
+		// Create new (only if we have structure)
+		if (!structure) {
+			return null;
+		}
+
+		const [created] = await db
+			.insert(tvShowProgress)
+			.values({
+				userId,
+				imdbId,
+				totalSeasons: structure.totalSeasons,
+				episodesPerSeason: structure.episodesPerSeason,
+				lastWatchedSeason: lastWatched?.season || null,
+				lastWatchedEpisode: lastWatched?.episode || null,
+				isFullyWatched,
+			})
+			.returning();
+
+		return {
+			...created,
+			episodesPerSeason: created.episodesPerSeason as number[],
+		};
+	}
+}
+
+// Get all progress for a TV show (all episodes + summary)
 export async function getTVShowProgress(imdbId: string): Promise<{
 	episodes: EpisodeProgress[];
+	tvShowProgress: TVShowProgress | null;
 }> {
 	const session = await auth.api.getSession({
 		headers: await headers(),
 	});
 
 	if (!session?.user?.id) {
-		return { episodes: [] };
+		return { episodes: [], tvShowProgress: null };
 	}
 
 	const episodes = await db
@@ -241,7 +478,30 @@ export async function getTVShowProgress(imdbId: string): Promise<{
 		)
 		.orderBy(episodeProgress.seasonNumber, episodeProgress.episodeNumber);
 
-	return { episodes };
+	// Get or sync TV show progress
+	const tvShowProgressData = await db
+		.select()
+		.from(tvShowProgress)
+		.where(
+			and(
+				eq(tvShowProgress.userId, session.user.id),
+				eq(tvShowProgress.imdbId, imdbId),
+			),
+		)
+		.limit(1);
+
+	let tvShowProgressResult: TVShowProgress | null = null;
+	if (tvShowProgressData.length > 0) {
+		tvShowProgressResult = {
+			...tvShowProgressData[0],
+			episodesPerSeason: tvShowProgressData[0].episodesPerSeason as number[],
+		};
+	} else if (episodes.length > 0) {
+		// Sync if we have episodes but no summary
+		tvShowProgressResult = await syncTVShowProgress(session.user.id, imdbId);
+	}
+
+	return { episodes, tvShowProgress: tvShowProgressResult };
 }
 
 // Helper types and functions for fetching title details
@@ -326,8 +586,8 @@ export interface ProgressMediaWithDetails {
 export async function getProgressWithDetails(): Promise<
 	ProgressMediaWithDetails[]
 > {
-	const movies = await getMovieProgressForUser();
-	const episodes = await getEpisodeProgressForUser();
+	const movies = await getAllMovieProgress();
+	const episodes = await getAllEpisodeProgress();
 
 	// Collect unique IMDB IDs
 	const imdbIds = new Set<string>();

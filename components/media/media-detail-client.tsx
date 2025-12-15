@@ -34,20 +34,30 @@ async function fetchTitleDetails(titleId: string) {
 }
 
 async function fetchTitleCast(titleId: string) {
-	const response = await api.v1.media.getFullCastCrew.get({
-		query: { tt: titleId },
-	});
+	try {
+		const response = await api.v1.media.getFullCastCrew.get({
+			query: { tt: titleId },
+		});
 
-	if (response.error) {
+		if (response.error) {
+			return { credits: { edges: [] } };
+		}
+
+		const { data } = response;
+		if (
+			!data ||
+			!data.title ||
+			!data.title.credits ||
+			!data.title.credits.edges
+		) {
+			return { credits: { edges: [] } };
+		}
+
+		return { credits: { edges: data.title.credits.edges } };
+	} catch (error) {
+		console.error("Error fetching title cast:", error);
 		return { credits: { edges: [] } };
 	}
-
-	const { data } = response;
-	if (!data?.title?.credits?.edges) {
-		return { credits: { edges: [] } };
-	}
-
-	return { credits: { edges: data.title.credits.edges } };
 }
 
 export async function fetchTitleSeasons(titleId: string) {
@@ -63,7 +73,13 @@ export async function fetchTitleSeasons(titleId: string) {
 	// and Eden wraps it in .data, so response.data is that structure
 	const { data } = response;
 
-	if (!data?.title?.episodes?.displayableSeasons?.edges) {
+	if (
+		!data ||
+		!data.title ||
+		!data.title.episodes ||
+		!data.title.episodes.displayableSeasons ||
+		!data.title.episodes.displayableSeasons.edges
+	) {
 		return { seasons: [] };
 	}
 
@@ -91,7 +107,7 @@ async function fetchTitlePlot(titleId: string): Promise<string | null> {
 		if (response.error) throw new Error(`API error: ${response.error.status}`);
 
 		const { data } = response;
-		if (!data.title.plot) return null;
+		if (!data || !data.title || !data.title.plot) return null;
 		return data.title.plot.plotText.plainText;
 	} catch (error) {
 		console.error("Error fetching title plot:", error);
@@ -141,9 +157,9 @@ export function MediaDetailClient({ id }: { id: string }) {
 				query: { imdbId: id },
 			});
 			if (response.error) {
-				return { episodes: [] };
+				return { episodes: [], tvShowProgress: null };
 			}
-			return response.data || { episodes: [] };
+			return response.data || { episodes: [], tvShowProgress: null };
 		},
 		enabled: !!details && mediaType === "tv",
 	});
@@ -474,6 +490,9 @@ export function MediaDetailClient({ id }: { id: string }) {
 									imdbId={id}
 									seasons={seasonsList}
 									progress={progressData?.episodes || []}
+									episodesPerSeason={
+										progressData?.tvShowProgress?.episodesPerSeason
+									}
 									onMarkAll={async (episodesList, isWatched) => {
 										await markAllMutation.mutateAsync({
 											episodesList,

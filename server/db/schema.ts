@@ -2,6 +2,7 @@
 import {
 	boolean,
 	integer,
+	jsonb,
 	pgEnum,
 	pgTable,
 	serial,
@@ -84,6 +85,39 @@ export const episodeProgress = pgTable(
 			table.imdbId,
 			table.seasonNumber,
 			table.episodeNumber,
+		),
+	],
+);
+
+// TV Show progress summary
+// Stores metadata about the show structure and user's progress
+// Allows quick checks for fully watched status and last watched position
+export const tvShowProgress = pgTable(
+	"tv_show_progress",
+	{
+		id: serial("id").primaryKey(),
+		userId: text("user_id").notNull(), // Better Auth user id
+		imdbId: text("imdb_id").notNull(), // IMDB ID for the TV show
+
+		// Show structure
+		totalSeasons: integer("total_seasons").notNull(), // Total number of seasons
+		episodesPerSeason: jsonb("episodes_per_season").notNull(), // Array of episode counts per season, e.g. [10, 12, 8] means season 1 has 10 episodes, season 2 has 12, etc.
+
+		// Last watched position
+		lastWatchedSeason: integer("last_watched_season"), // Last season the user watched (nullable)
+		lastWatchedEpisode: integer("last_watched_episode"), // Last episode number the user watched (nullable)
+
+		// Quick check for fully watched status
+		isFullyWatched: boolean("is_fully_watched").notNull().default(false),
+
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		unique("tv_show_progress_user_id_imdb_id_unique").on(
+			table.userId,
+			table.imdbId,
 		),
 	],
 );

@@ -76,7 +76,7 @@ async function fetchTitleEpisodes(titleId: string, seasonNumber: number) {
 	// and Eden wraps it in .data, so response.data is that structure
 	const { data } = response;
 
-	if (!data?.title?.episodes?.episodes?.edges) {
+	if (!data || !data.title || !data.title.episodes || !data.title.episodes.episodes || !data.title.episodes.episodes.edges) {
 		return { episodes: [] };
 	}
 
@@ -104,7 +104,7 @@ async function fetchTitleSeasons(titleId: string) {
 	// and Eden wraps it in .data, so response.data is that structure
 	const { data } = response;
 
-	if (!data?.title?.episodes?.displayableSeasons?.edges) {
+	if (!data || !data.title || !data.title.episodes || !data.title.episodes.displayableSeasons || !data.title.episodes.displayableSeasons.edges) {
 		return { seasons: [] };
 	}
 
@@ -124,48 +124,19 @@ async function fetchTitleSeasons(titleId: string) {
 }
 
 // Helper function to get all episodes from previous seasons and up to current episode
-async function getEpisodesUntil(
-	imdbId: string,
+function getEpisodesUntil(
 	currentSeason: number,
 	currentEpisode: number,
-	allSeasons: Awaited<ReturnType<typeof fetchTitleSeasons>>["seasons"],
-): Promise<Array<{ seasonNumber: number; episodeNumber: number }>> {
+	episodesPerSeason: number[],
+): Array<{ seasonNumber: number; episodeNumber: number }> {
 	const episodesList: Array<{ seasonNumber: number; episodeNumber: number }> =
 		[];
 
-	// Get all seasons before current season
-	const previousSeasons = allSeasons.filter((season) => {
-		const seasonNum = season.number || season.seasonNumber || 1;
-		return seasonNum < currentSeason;
-	});
-
 	// Mark all episodes in previous seasons
-	for (const season of previousSeasons) {
-		const seasonNumber = season.number || season.seasonNumber || 1;
-
-		// Fetch episodes from API
-		try {
-			const response = await api.v1.media.getTitleEpisodes.get({
-				query: { tt: imdbId, seasonNumber },
-			});
-
-			if (response.error || !response.data) continue;
-
-			// The ImdbClient returns { title: { episodes: { episodes: { edges: [...] } } } }
-			// and Eden wraps it in .data, so response.data is that structure
-			const data = response.data;
-
-			if (!data?.title?.episodes?.episodes?.edges) continue;
-
-			for (const edge of data.title.episodes.episodes.edges) {
-				const episodeNumber = edge.position;
-				episodesList.push({ seasonNumber, episodeNumber });
-			}
-		} catch (error) {
-			console.error(
-				`Error fetching episodes for season ${seasonNumber}:`,
-				error,
-			);
+	for (let season = 1; season < currentSeason; season++) {
+		const episodeCount = episodesPerSeason[season - 1] || 0;
+		for (let epNum = 1; epNum <= episodeCount; epNum++) {
+			episodesList.push({ seasonNumber: season, episodeNumber: epNum });
 		}
 	}
 
@@ -245,7 +216,7 @@ export function SeasonDetailClient({
 			episodeNumber: number;
 			isWatched: boolean;
 		}) => {
-			const response = await api.v1.progress.episode.post({
+			const response = await api.v1.progress.episode.put({
 				imdbId: id,
 				seasonNumber,
 				episodeNumber,
@@ -271,15 +242,18 @@ export function SeasonDetailClient({
 	// Mutation to mark all episodes up to a certain episode as watched
 	const markUntilMutation = useMutation({
 		mutationFn: async ({ episodeNumber }: { episodeNumber: number }) => {
-			// Get all seasons
-			const allSeasons = seasonsData?.seasons || [];
+			// Get episodesPerSeason from tvShowProgress
+			const episodesPerSeason = progressData?.tvShowProgress?.episodesPerSeason || [];
+			
+			if (episodesPerSeason.length === 0) {
+				throw new Error("Show structure not available. Please try again.");
+			}
 
 			// Get all episodes from previous seasons and up to current episode
-			const episodesList = await getEpisodesUntil(
-				id,
+			const episodesList = getEpisodesUntil(
 				seasonNumber,
 				episodeNumber,
-				allSeasons,
+				episodesPerSeason,
 			);
 
 			if (episodesList.length === 0) {
