@@ -48,8 +48,8 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 								}),
 								releaseDate: t.Object({
 									__typename: t.Literal("ReleaseDate"),
-									month: t.Number(),
-									day: t.Number(),
+									month: t.Union([t.Number(), t.Null()]),
+									day: t.Union([t.Number(), t.Null()]),
 									year: t.Number(),
 									country: t.Object({
 										id: t.String(),
