@@ -18,20 +18,20 @@ export interface GetMostPopularResponse {
 						year: number;
 						endYear: number | null;
 					};
-					releaseDate: {
-						__typename: "ReleaseDate";
-						month: number;
-						day: number;
-						year: number;
-						country: {
-							id: string;
-						};
-						restriction: null | string;
-						attributes: { id: string; text: string }[];
-						displayableProperty: {
-							qualifiersInMarkdownList: null | string[];
-						};
+				releaseDate: {
+					__typename: "ReleaseDate";
+					month: number | null;
+					day: number | null;
+					year: number;
+					country: {
+						id: string;
 					};
+					restriction: null | string;
+					attributes: { id: string; text: string }[];
+					displayableProperty: {
+						qualifiersInMarkdownList: null | string[];
+					};
+				};
 					titleType: {
 						__typename: "TitleType";
 						id: string;
