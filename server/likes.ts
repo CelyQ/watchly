@@ -2,7 +2,7 @@ import { env } from "@/env";
 import { auth } from "@/lib/auth";
 import { db } from "@/server/db";
 import { likes } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
 export interface Like {
@@ -26,7 +26,7 @@ export async function getLikesForUser(): Promise<Like[]> {
 		.select()
 		.from(likes)
 		.where(eq(likes.userId, session.user.id))
-		.orderBy(likes.createdAt);
+		.orderBy(desc(likes.createdAt));
 
 	return userLikes;
 }

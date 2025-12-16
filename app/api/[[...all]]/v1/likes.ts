@@ -2,7 +2,7 @@ import { Elysia, t } from "elysia";
 import { db } from "@/server/db";
 import { likes } from "@/server/db/schema";
 import { auth } from "@/lib/auth";
-import { eq, and } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
 
 // Helper function to get user ID from request headers
 async function getUserId(headers: Headers): Promise<string | null> {
@@ -110,13 +110,13 @@ export const likesApiEndpoints = new Elysia({ prefix: "/likes" })
 				return { likes: [] };
 			}
 
-			const userLikes = await db
-				.select()
-				.from(likes)
-				.where(eq(likes.userId, userId))
-				.orderBy(likes.createdAt);
+		const userLikes = await db
+			.select()
+			.from(likes)
+			.where(eq(likes.userId, userId))
+			.orderBy(desc(likes.createdAt));
 
-			return { likes: userLikes };
+		return { likes: userLikes };
 		},
 		{
 			response: t.Object({

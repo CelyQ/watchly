@@ -8,6 +8,8 @@ export const env = createEnv({
 		BETTER_AUTH_SECRET: z.string(),
 		GOOGLE_CLIENT_ID: z.string(),
 		GOOGLE_CLIENT_SECRET: z.string(),
+		APPLE_CLIENT_ID: z.string(),
+		APPLE_CLIENT_SECRET: z.string(),
 		IMDB_API_KEY: z.string(),
 		IMDB_API_HOST: z.string(),
 		TMDB_API_KEY: z.string(),

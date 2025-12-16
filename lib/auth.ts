@@ -1,9 +1,9 @@
-import { betterAuth } from "better-auth";
 import { expo } from "@better-auth/expo";
+import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { db } from "@/server/db";
-import { env } from "@/env";
 import { nextCookies } from "better-auth/next-js";
+import { env } from "@/env";
+import { db } from "@/server/db";
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
@@ -18,9 +18,14 @@ export const auth = betterAuth({
 			accessType: "offline",
 			prompt: "select_account consent",
 		},
+		apple: {
+			clientId: env.APPLE_CLIENT_ID,
+			clientSecret: env.APPLE_CLIENT_SECRET,
+		},
 	},
 	trustedOrigins: [
 		"watchly-rn://",
+		"https://appleid.apple.com",
 		...(process.env.NODE_ENV === "development"
 			? [
 					"exp://*/*", // Trust all Expo development URLs

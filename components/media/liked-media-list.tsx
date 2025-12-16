@@ -7,6 +7,29 @@ import { api } from "@/lib/eden";
 import { LikedMediaWithDetails } from "@/server/likes";
 import { LikeButton } from "./like-button";
 
+function LikedMediaCardSkeleton() {
+	return (
+		<div className="shrink-0 w-48 space-y-2">
+			<div className="aspect-2/3 bg-muted rounded-lg animate-pulse" />
+			<div className="h-4 bg-muted rounded animate-pulse w-3/4" />
+			<div className="h-3 bg-muted rounded animate-pulse w-1/2" />
+		</div>
+	);
+}
+
+function LikedMediaSectionSkeleton() {
+	return (
+		<div className="mb-8">
+			<div className="h-7 w-48 bg-muted rounded mb-4 animate-pulse" />
+			<div className="flex gap-4 overflow-x-auto pb-4">
+				{Array.from({ length: 6 }).map((_, i) => (
+					<LikedMediaCardSkeleton key={i} />
+				))}
+			</div>
+		</div>
+	);
+}
+
 interface LikedMediaCardProps {
 	like: LikedMediaWithDetails;
 }
@@ -89,10 +112,22 @@ function LikedMediaSection({
 	);
 }
 
+export function LikedMediaListSkeleton() {
+	return (
+		<div className="min-h-screen bg-background p-4">
+			<div className="container mx-auto">
+				<div className="h-9 w-32 bg-muted rounded mb-6 animate-pulse" />
+				<LikedMediaSectionSkeleton />
+				<LikedMediaSectionSkeleton />
+			</div>
+		</div>
+	);
+}
+
 export function LikedMediaList({ initialLikes }: LikedMediaListProps) {
 	// Use useQuery with initialData from server-side fetch
 	// When cache is invalidated (e.g., by LikeButton), it will refetch
-	const { data: likesData } = useQuery({
+	const { data: likesData, isLoading } = useQuery({
 		queryKey: ["likes"],
 		queryFn: async () => {
 			const response = await api.v1.likes.list.get();
@@ -127,10 +162,15 @@ export function LikedMediaList({ initialLikes }: LikedMediaListProps) {
 		initialData: { likes: initialLikes },
 	});
 
+	// Show skeleton during initial load (without initialData)
+	if (isLoading && !initialLikes.length) {
+		return <LikedMediaListSkeleton />;
+	}
+
 	// Use query data if available, otherwise fall back to initialLikes
 	const likes = likesData?.likes || initialLikes;
 
-	// Split likes by media type
+	// Split likes by media type (already sorted by createdAt desc from backend)
 	const tvShows = likes.filter((like) => like.mediaType === "tv");
 	const movies = likes.filter((like) => like.mediaType === "movie");
 
