@@ -139,30 +139,21 @@ export function ProgressMediaList({ initialProgress }: ProgressMediaListProps) {
 			if (response.error) {
 				return {
 					movies: [],
-					seasons: [],
-					episodes: [],
+					tvShows: [],
 				};
 			}
 			return (
 				response.data || {
 					movies: [],
-					seasons: [],
-					episodes: [],
+					tvShows: [],
 				}
 			);
-		},
-		initialData: {
-			movies: [],
-			seasons: [],
-			episodes: [],
 		},
 	});
 
 	const handleToggleWatched = async (imdbId: string) => {
 		// Find the movie progress
-		const movie = initialProgress.find(
-			(p) => p.imdbId === imdbId && p.mediaType === "movie",
-		);
+		const movie = progressData?.movies.find((p) => p.imdbId === imdbId);
 		if (!movie) return;
 
 		const newWatchedStatus = !movie.isWatched;
@@ -178,8 +169,26 @@ export function ProgressMediaList({ initialProgress }: ProgressMediaListProps) {
 		}
 	};
 
-	// Use initialProgress for now (we'll enhance this later with real-time updates)
-	const progress = initialProgress;
+	// Transform API data to ProgressMediaWithDetails format
+	const progress: ProgressMediaWithDetails[] = [
+		...(progressData?.movies.map((movie) => ({
+			imdbId: movie.imdbId,
+			mediaType: "movie" as const,
+			isWatched: movie.isWatched,
+			updatedAt: movie.updatedAt instanceof Date ? movie.updatedAt.toISOString() : String(movie.updatedAt),
+			title: movie.title || undefined,
+			imageUrl: movie.posterUrl || undefined,
+		})) || []),
+		...(progressData?.tvShows.map((show) => ({
+			imdbId: show.imdbId,
+			mediaType: "tv" as const,
+			isWatched: show.isFullyWatched,
+			episodesWatchedCount: show.watchedEpisodes,
+			updatedAt: show.updatedAt instanceof Date ? show.updatedAt.toISOString() : String(show.updatedAt || ""),
+			title: show.title || undefined,
+			imageUrl: show.posterUrl || undefined,
+		})) || []),
+	];
 
 	// Group progress by media type
 	const tvShows = progress.filter((p) => p.mediaType === "tv");

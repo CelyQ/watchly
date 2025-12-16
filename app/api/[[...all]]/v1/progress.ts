@@ -621,25 +621,114 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			if (!userId) {
 				return {
 					movies: [],
-					episodes: [],
+					tvShows: [],
 				};
 			}
 
-			const movies = await db
+			const moviesProgress = await db
 				.select()
 				.from(movieProgress)
 				.where(eq(movieProgress.userId, userId))
-				.orderBy(movieProgress.updatedAt);
+				.orderBy(desc(movieProgress.updatedAt));
 
-			const episodes = await db
+			const episodesProgress = await db
 				.select()
 				.from(episodeProgress)
 				.where(eq(episodeProgress.userId, userId))
-				.orderBy(episodeProgress.updatedAt);
+				.orderBy(desc(episodeProgress.updatedAt));
+
+			// Get TV show progress summaries
+			const tvShowsProgress = await db
+				.select()
+				.from(tvShowProgress)
+				.where(eq(tvShowProgress.userId, userId))
+				.orderBy(desc(tvShowProgress.updatedAt));
+
+			// Fetch title details for movies
+			const moviesWithDetails = await Promise.all(
+				moviesProgress.map(async (movie) => {
+					try {
+						const details = await imdbClient.getTitleDetails({
+							tt: movie.imdbId,
+						});
+						return {
+							...movie,
+							title: details?.title?.titleText?.text || null,
+							posterUrl: details?.title?.primaryImage?.url || null,
+						};
+					} catch (error) {
+						console.error(
+							`Error fetching details for movie ${movie.imdbId}:`,
+							error,
+						);
+						return {
+							...movie,
+							title: null,
+							posterUrl: null,
+						};
+					}
+				}),
+			);
+
+			// Group episodes by TV show and add title details
+			const tvShowImdbIds = [
+				...new Set(episodesProgress.map((ep) => ep.imdbId)),
+			];
+
+			const tvShowsWithDetails = await Promise.all(
+				tvShowImdbIds.map(async (imdbId) => {
+					const showProgress = tvShowsProgress.find((p) => p.imdbId === imdbId);
+					const episodes = episodesProgress.filter(
+						(ep) => ep.imdbId === imdbId,
+					);
+
+					// Calculate watched/total episodes
+					const watchedEpisodes = episodes.filter((ep) => ep.isWatched).length;
+					const totalEpisodes = showProgress?.episodesPerSeason
+						? (showProgress.episodesPerSeason as number[]).reduce(
+								(sum, count) => sum + count,
+								0,
+							)
+						: episodes.length;
+
+					try {
+						const details = await imdbClient.getTitleDetails({ tt: imdbId });
+						return {
+							imdbId,
+							title: details?.title?.titleText?.text || null,
+							posterUrl: details?.title?.primaryImage?.url || null,
+							watchedEpisodes,
+							totalEpisodes,
+							totalSeasons: showProgress?.totalSeasons || null,
+							lastWatchedSeason: showProgress?.lastWatchedSeason || null,
+							lastWatchedEpisode: showProgress?.lastWatchedEpisode || null,
+							isFullyWatched: showProgress?.isFullyWatched || false,
+							updatedAt: showProgress?.updatedAt || episodes[0]?.updatedAt,
+						};
+					} catch (error) {
+						console.error(
+							`Error fetching details for TV show ${imdbId}:`,
+							error,
+						);
+						return {
+							imdbId,
+							title: null,
+							posterUrl: null,
+							watchedEpisodes,
+							totalEpisodes,
+							totalSeasons: showProgress?.totalSeasons || null,
+							lastWatchedSeason: showProgress?.lastWatchedSeason || null,
+							lastWatchedEpisode: showProgress?.lastWatchedEpisode || null,
+							isFullyWatched: showProgress?.isFullyWatched || false,
+							updatedAt: showProgress?.updatedAt || episodes[0]?.updatedAt,
+						};
+					}
+				}),
+			);
 
 			return {
-				movies,
-				episodes,
+				movies: moviesWithDetails,
+				tvShows: tvShowsWithDetails,
 			};
 		},
 		{
@@ -651,17 +740,22 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 						imdbId: t.String(),
 						isWatched: t.Boolean(),
 						updatedAt: t.Date(),
+						title: t.Union([t.String(), t.Null()]),
+						posterUrl: t.Union([t.String(), t.Null()]),
 					}),
 				),
-				episodes: t.Array(
+				tvShows: t.Array(
 					t.Object({
-						id: t.Number(),
-						userId: t.String(),
 						imdbId: t.String(),
-						seasonNumber: t.Number(),
-						episodeNumber: t.Number(),
-						isWatched: t.Boolean(),
-						updatedAt: t.Date(),
+						title: t.Union([t.String(), t.Null()]),
+						posterUrl: t.Union([t.String(), t.Null()]),
+						watchedEpisodes: t.Number(),
+						totalEpisodes: t.Number(),
+						totalSeasons: t.Union([t.Number(), t.Null()]),
+						lastWatchedSeason: t.Union([t.Number(), t.Null()]),
+						lastWatchedEpisode: t.Union([t.Number(), t.Null()]),
+						isFullyWatched: t.Boolean(),
+						updatedAt: t.Optional(t.Date()),
 					}),
 				),
 			}),
