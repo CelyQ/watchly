@@ -180,6 +180,8 @@ export function MediaDetailClient({ id }: { id: string }) {
 				imdbId: id,
 				episodes: episodesList,
 				isWatched,
+				title: details?.titleText?.text ?? "",
+				posterUrl: details?.primaryImage?.url ?? "",
 			});
 			if (response.error) {
 				const errorMessage =

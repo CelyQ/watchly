@@ -36,6 +36,13 @@
       "when": 1765823574543,
       "tag": "0004_smiling_roughhouse",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1766693144300,
+      "tag": "0005_add_media_table",
+      "breakpoints": true
     }
   ]
 }

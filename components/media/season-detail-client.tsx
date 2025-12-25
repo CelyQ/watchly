@@ -233,6 +233,8 @@ export function SeasonDetailClient({
 				seasonNumber,
 				episodeNumber,
 				isWatched,
+				title: details?.titleText?.text ?? "",
+				posterUrl: details?.primaryImage?.url ?? "",
 			});
 			if (response.error) {
 				throw new Error("Failed to update episode progress");
@@ -277,6 +279,8 @@ export function SeasonDetailClient({
 				imdbId: id,
 				episodes: episodesList,
 				isWatched: true,
+				title: details?.titleText?.text ?? "",
+				posterUrl: details?.primaryImage?.url ?? "",
 			});
 			if (response.error) {
 				throw new Error("Failed to update progress");

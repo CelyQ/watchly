@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { Elysia, t } from "elysia";
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
@@ -6,9 +6,40 @@ import { ImdbClient } from "@/server/client/imdb";
 import { db } from "@/server/db";
 import {
 	episodeProgress,
+	media,
 	movieProgress,
 	tvShowProgress,
 } from "@/server/db/schema";
+
+// Helper function to upsert media metadata
+async function upsertMedia(
+	imdbId: string,
+	title: string,
+	posterUrl: string,
+): Promise<void> {
+	try {
+		// Use ON CONFLICT DO UPDATE for upsert
+		await db
+			.insert(media)
+			.values({
+				imdbId,
+				title,
+				posterUrl,
+				updatedAt: new Date(),
+			})
+			.onConflictDoUpdate({
+				target: media.imdbId,
+				set: {
+					title,
+					posterUrl,
+					updatedAt: new Date(),
+				},
+			});
+	} catch (error) {
+		console.error("Error upserting media:", error);
+		// Don't throw - allow operation to continue even if media upsert fails
+	}
+}
 
 // Helper function to get user ID from request headers
 async function getUserId(headers: Headers): Promise<string | null> {
@@ -273,7 +304,12 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				throw new Error("Unauthorized");
 			}
 
-			const { imdbId, isWatched } = body;
+			const { imdbId, isWatched, title, posterUrl } = body;
+
+			// Upsert media metadata if provided
+			if (title && posterUrl) {
+				await upsertMedia(imdbId, title, posterUrl);
+			}
 
 			const existing = await db
 				.select()
@@ -314,6 +350,8 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 			body: t.Object({
 				imdbId: t.String(),
 				isWatched: t.Optional(t.Boolean()),
+				title: t.Optional(t.String()),
+				posterUrl: t.Optional(t.String()),
 			}),
 			response: t.Object({
 				progress: t.Union([
@@ -429,7 +467,12 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				throw new Error("Unauthorized");
 			}
 
-			const { imdbId, seasonNumber, episodeNumber, isWatched } = body;
+			const { imdbId, seasonNumber, episodeNumber, isWatched, title, posterUrl } = body;
+
+			// Upsert media metadata if provided
+			if (title && posterUrl) {
+				await upsertMedia(imdbId, title, posterUrl);
+			}
 
 			const existing = await db
 				.select()
@@ -491,6 +534,8 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				seasonNumber: t.Number(),
 				episodeNumber: t.Number(),
 				isWatched: t.Optional(t.Boolean()),
+				title: t.Optional(t.String()),
+				posterUrl: t.Optional(t.String()),
 			}),
 			response: t.Object({
 				progress: t.Union([
@@ -625,9 +670,19 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				};
 			}
 
-			const moviesProgress = await db
-				.select()
+			// Fetch movies with media metadata using LEFT JOIN
+			const moviesWithMedia = await db
+				.select({
+					id: movieProgress.id,
+					userId: movieProgress.userId,
+					imdbId: movieProgress.imdbId,
+					isWatched: movieProgress.isWatched,
+					updatedAt: movieProgress.updatedAt,
+					title: media.title,
+					posterUrl: media.posterUrl,
+				})
 				.from(movieProgress)
+				.leftJoin(media, eq(movieProgress.imdbId, media.imdbId))
 				.where(eq(movieProgress.userId, userId))
 				.orderBy(desc(movieProgress.updatedAt));
 
@@ -644,90 +699,57 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				.where(eq(tvShowProgress.userId, userId))
 				.orderBy(desc(tvShowProgress.updatedAt));
 
-			// Fetch title details for movies
-			const moviesWithDetails = await Promise.all(
-				moviesProgress.map(async (movie) => {
-					try {
-						const details = await imdbClient.getTitleDetails({
-							tt: movie.imdbId,
-						});
-						return {
-							...movie,
-							title: details?.title?.titleText?.text || null,
-							posterUrl: details?.title?.primaryImage?.url || null,
-						};
-					} catch (error) {
-						console.error(
-							`Error fetching details for movie ${movie.imdbId}:`,
-							error,
-						);
-						return {
-							...movie,
-							title: null,
-							posterUrl: null,
-						};
-					}
-				}),
-			);
-
-			// Group episodes by TV show and add title details
+			// Get unique TV show IMDB IDs and fetch their media metadata
 			const tvShowImdbIds = [
 				...new Set(episodesProgress.map((ep) => ep.imdbId)),
 			];
 
-			const tvShowsWithDetails = await Promise.all(
-				tvShowImdbIds.map(async (imdbId) => {
-					const showProgress = tvShowsProgress.find((p) => p.imdbId === imdbId);
-					const episodes = episodesProgress.filter(
-						(ep) => ep.imdbId === imdbId,
-					);
+			// Fetch media metadata for all TV shows in one query using inArray
+			const tvShowMediaRecords =
+				tvShowImdbIds.length > 0
+					? await db
+							.select()
+							.from(media)
+							.where(inArray(media.imdbId, tvShowImdbIds))
+					: [];
 
-					// Calculate watched/total episodes
-					const watchedEpisodes = episodes.filter((ep) => ep.isWatched).length;
-					const totalEpisodes = showProgress?.episodesPerSeason
-						? (showProgress.episodesPerSeason as number[]).reduce(
-								(sum, count) => sum + count,
-								0,
-							)
-						: episodes.length;
+			// Create a map of imdbId -> media for quick lookup
+			const mediaMap = new Map<string, { title: string; posterUrl: string }>();
+			for (const m of tvShowMediaRecords) {
+				mediaMap.set(m.imdbId, { title: m.title, posterUrl: m.posterUrl });
+			}
 
-					try {
-						const details = await imdbClient.getTitleDetails({ tt: imdbId });
-						return {
-							imdbId,
-							title: details?.title?.titleText?.text || null,
-							posterUrl: details?.title?.primaryImage?.url || null,
-							watchedEpisodes,
-							totalEpisodes,
-							totalSeasons: showProgress?.totalSeasons || null,
-							lastWatchedSeason: showProgress?.lastWatchedSeason || null,
-							lastWatchedEpisode: showProgress?.lastWatchedEpisode || null,
-							isFullyWatched: showProgress?.isFullyWatched || false,
-							updatedAt: showProgress?.updatedAt || episodes[0]?.updatedAt,
-						};
-					} catch (error) {
-						console.error(
-							`Error fetching details for TV show ${imdbId}:`,
-							error,
-						);
-						return {
-							imdbId,
-							title: null,
-							posterUrl: null,
-							watchedEpisodes,
-							totalEpisodes,
-							totalSeasons: showProgress?.totalSeasons || null,
-							lastWatchedSeason: showProgress?.lastWatchedSeason || null,
-							lastWatchedEpisode: showProgress?.lastWatchedEpisode || null,
-							isFullyWatched: showProgress?.isFullyWatched || false,
-							updatedAt: showProgress?.updatedAt || episodes[0]?.updatedAt,
-						};
-					}
-				}),
-			);
+			// Build TV shows with details from media table
+			const tvShowsWithDetails = tvShowImdbIds.map((imdbId) => {
+				const showProgress = tvShowsProgress.find((p) => p.imdbId === imdbId);
+				const episodes = episodesProgress.filter((ep) => ep.imdbId === imdbId);
+				const mediaRecord = mediaMap.get(imdbId);
+
+				// Calculate watched/total episodes
+				const watchedEpisodes = episodes.filter((ep) => ep.isWatched).length;
+				const totalEpisodes = showProgress?.episodesPerSeason
+					? (showProgress.episodesPerSeason as number[]).reduce(
+							(sum, count) => sum + count,
+							0,
+						)
+					: episodes.length;
+
+				return {
+					imdbId,
+					title: mediaRecord?.title || null,
+					posterUrl: mediaRecord?.posterUrl || null,
+					watchedEpisodes,
+					totalEpisodes,
+					totalSeasons: showProgress?.totalSeasons || null,
+					lastWatchedSeason: showProgress?.lastWatchedSeason || null,
+					lastWatchedEpisode: showProgress?.lastWatchedEpisode || null,
+					isFullyWatched: showProgress?.isFullyWatched || false,
+					updatedAt: showProgress?.updatedAt || episodes[0]?.updatedAt,
+				};
+			});
 
 			return {
-				movies: moviesWithDetails,
+				movies: moviesWithMedia,
 				tvShows: tvShowsWithDetails,
 			};
 		},
@@ -774,10 +796,15 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 				throw new Error("Unauthorized");
 			}
 
-			const { imdbId, episodes: episodesList, isWatched } = body;
+			const { imdbId, episodes: episodesList, isWatched, title, posterUrl } = body;
 
 			if (!episodesList || episodesList.length === 0) {
 				throw new Error("No episodes provided");
+			}
+
+			// Upsert media metadata if provided
+			if (title && posterUrl) {
+				await upsertMedia(imdbId, title, posterUrl);
 			}
 
 			// Mark all episodes in the list
@@ -847,6 +874,8 @@ export const progressApiEndpoints = new Elysia({ prefix: "/progress" })
 					}),
 				),
 				isWatched: t.Boolean(),
+				title: t.Optional(t.String()),
+				posterUrl: t.Optional(t.String()),
 			}),
 			response: t.Object({
 				progress: t.Array(

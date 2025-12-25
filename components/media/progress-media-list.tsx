@@ -161,6 +161,8 @@ export function ProgressMediaList({ initialProgress }: ProgressMediaListProps) {
 		const response = await api.v1.progress.movie.put({
 			imdbId,
 			isWatched: newWatchedStatus,
+			title: movie.title ?? "",
+			posterUrl: movie.posterUrl ?? "",
 		});
 
 		if (!response.error) {

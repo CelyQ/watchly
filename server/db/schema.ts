@@ -15,6 +15,20 @@ import {
 
 export const mediaTypeEnum = pgEnum("media_type", ["movie", "tv"]);
 
+// ---------- MEDIA ----------
+// Normalized media metadata table
+// Stores title and poster URL once per IMDB ID (shared across all users)
+// Upserted when progress is saved, used to avoid redundant API calls
+
+export const media = pgTable("media", {
+	imdbId: text("imdb_id").primaryKey(),
+	title: text("title").notNull(),
+	posterUrl: text("poster_url").notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true })
+		.defaultNow()
+		.notNull(),
+});
+
 // ---------- LIKES ----------
 // Per-user likes for any media (movie or tv show)
 // Uses IMDB IDs since media is identified by IMDB ID in the app

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
@@ -6,6 +6,7 @@ import { ImdbClient } from "@/server/client/imdb";
 import { db } from "@/server/db";
 import {
 	episodeProgress,
+	media,
 	movieProgress,
 	tvShowProgress,
 } from "@/server/db/schema";
@@ -598,35 +599,30 @@ export async function getProgressWithDetails(): Promise<
 		imdbIds.add(episode.imdbId);
 	}
 
-	// Fetch title details for all unique IDs
-	const detailsMap = new Map<string, TitleDetails>();
-	await Promise.all(
-		Array.from(imdbIds).map(async (imdbId) => {
-			const details = await getTitleDetails(imdbId);
-			if (details) {
-				detailsMap.set(imdbId, details);
-			}
-		}),
-	);
+	// Fetch media metadata from the media table
+	const imdbIdArray = Array.from(imdbIds);
+	const mediaRecords =
+		imdbIdArray.length > 0
+			? await db
+					.select()
+					.from(media)
+					.where(inArray(media.imdbId, imdbIdArray))
+			: [];
+
+	// Build a map of imdbId -> media for quick lookup
+	const mediaMap = new Map<string, { title: string; posterUrl: string }>();
+	for (const m of mediaRecords) {
+		mediaMap.set(m.imdbId, { title: m.title, posterUrl: m.posterUrl });
+	}
 
 	// Build result array
 	const result: ProgressMediaWithDetails[] = [];
 
 	// Add movies
 	for (const movie of movies) {
-		const details = detailsMap.get(movie.imdbId);
-		const title = details?.titleText?.text || "Unknown";
-		const imageUrl = details?.primaryImage?.url;
-		const year =
-			(typeof details?.releaseYear === "object" &&
-			details?.releaseYear !== null &&
-			"year" in details.releaseYear
-				? details.releaseYear.year
-				: undefined) ||
-			details?.year ||
-			(typeof details?.releaseYear === "number"
-				? details.releaseYear
-				: undefined);
+		const mediaRecord = mediaMap.get(movie.imdbId);
+		const title = mediaRecord?.title || "Unknown";
+		const imageUrl = mediaRecord?.posterUrl;
 
 		result.push({
 			imdbId: movie.imdbId,
@@ -638,7 +634,6 @@ export async function getProgressWithDetails(): Promise<
 					: String(movie.updatedAt),
 			title,
 			imageUrl,
-			year,
 		});
 	}
 
@@ -648,19 +643,9 @@ export async function getProgressWithDetails(): Promise<
 		if (!episode.isWatched) continue; // Only count watched episodes
 
 		const existing = tvShowsMap.get(episode.imdbId);
-		const details = detailsMap.get(episode.imdbId);
-		const title = details?.titleText?.text || "Unknown";
-		const imageUrl = details?.primaryImage?.url;
-		const year =
-			(typeof details?.releaseYear === "object" &&
-			details?.releaseYear !== null &&
-			"year" in details.releaseYear
-				? details.releaseYear.year
-				: undefined) ||
-			details?.year ||
-			(typeof details?.releaseYear === "number"
-				? details.releaseYear
-				: undefined);
+		const mediaRecord = mediaMap.get(episode.imdbId);
+		const title = mediaRecord?.title || "Unknown";
+		const imageUrl = mediaRecord?.posterUrl;
 
 		if (existing) {
 			existing.episodesWatchedCount = (existing.episodesWatchedCount || 0) + 1;
@@ -684,7 +669,6 @@ export async function getProgressWithDetails(): Promise<
 						: String(episode.updatedAt),
 				title,
 				imageUrl,
-				year,
 			});
 		}
 	}
