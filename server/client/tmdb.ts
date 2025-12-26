@@ -1,10 +1,11 @@
+import { z } from "zod";
 import type {
 	FindResponse,
 	GetExternalIdsResponse,
 	GetSeasonImagesResponse,
 	SearchResponse,
+	WatchProvidersResponse,
 } from "@/types/tmdb.type";
-import { z } from "zod";
 
 const supportedMethodsSchema = z.enum(["GET", "POST"]);
 const mediaTypeSchema = z.enum(["movie", "tv"]);
@@ -114,5 +115,34 @@ export class TmdbClient {
 		const allResults = await Promise.all(resultsPromises);
 		const results = allResults.filter((r) => r !== null);
 		return { ...searchResponse, results };
+	}
+
+	public async getWatchProviders({
+		tt,
+		mediaType,
+	}: {
+		tt: string;
+		mediaType: "movie" | "tv";
+	}): Promise<WatchProvidersResponse> {
+		mediaType = mediaTypeSchema.parse(mediaType);
+
+		// First, find the TMDB ID using the IMDB ID
+		const findResult = await this.find({ tt });
+
+		let tmdbId: number | null = null;
+
+		if (mediaType === "movie" && findResult.movie_results.length > 0) {
+			tmdbId = findResult.movie_results[0].id;
+		} else if (mediaType === "tv" && findResult.tv_results.length > 0) {
+			tmdbId = findResult.tv_results[0].id;
+		}
+
+		if (!tmdbId) {
+			throw new Error(`No ${mediaType} found for IMDB ID: ${tt}`);
+		}
+
+		// Fetch watch providers using the TMDB ID
+		const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers`;
+		return this.request<WatchProvidersResponse>(url);
 	}
 }

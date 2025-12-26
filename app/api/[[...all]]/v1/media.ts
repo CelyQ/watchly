@@ -865,4 +865,70 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 				total_results: t.Number(),
 			}),
 		},
+	)
+	.get(
+		"/getWatchProviders",
+		async ({ query }) => {
+			const { tt, mediaType } = query;
+
+			return await tmdbClient.getWatchProviders({
+				tt,
+				mediaType,
+			});
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+				mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
+			}),
+			response: t.Object({
+				id: t.Number(),
+				results: t.Record(
+					t.String(),
+					t.Object({
+						link: t.String(),
+						flatrate: t.Optional(
+							t.Array(
+								t.Object({
+									logo_path: t.String(),
+									provider_id: t.Number(),
+									provider_name: t.String(),
+									display_priority: t.Number(),
+								}),
+							),
+						),
+						rent: t.Optional(
+							t.Array(
+								t.Object({
+									logo_path: t.String(),
+									provider_id: t.Number(),
+									provider_name: t.String(),
+									display_priority: t.Number(),
+								}),
+							),
+						),
+						buy: t.Optional(
+							t.Array(
+								t.Object({
+									logo_path: t.String(),
+									provider_id: t.Number(),
+									provider_name: t.String(),
+									display_priority: t.Number(),
+								}),
+							),
+						),
+						ads: t.Optional(
+							t.Array(
+								t.Object({
+									logo_path: t.String(),
+									provider_id: t.Number(),
+									provider_name: t.String(),
+									display_priority: t.Number(),
+								}),
+							),
+						),
+					}),
+				),
+			}),
+		},
 	);
