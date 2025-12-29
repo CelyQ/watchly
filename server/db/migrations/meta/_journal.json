@@ -43,6 +43,13 @@
       "when": 1766693144300,
       "tag": "0005_add_media_table",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1767012000000,
+      "tag": "0006_add_not_interested_table",
+      "breakpoints": true
     }
   ]
 }

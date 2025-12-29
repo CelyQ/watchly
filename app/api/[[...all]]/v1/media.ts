@@ -4,6 +4,11 @@ import { z } from "zod";
 import { env } from "@/env";
 import { ImdbClient } from "@/server/client/imdb";
 import { TmdbClient } from "@/server/client/tmdb";
+import {
+	getRecommendations,
+	markNotInterested,
+	removeNotInterested,
+} from "@/server/recommendations";
 
 const imdbClient = new ImdbClient(env.IMDB_API_KEY, env.IMDB_API_HOST);
 const tmdbClient = new TmdbClient(env.TMDB_API_KEY);
@@ -691,6 +696,172 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 						edges: t.Array(t.Object({ node: t.Object({ id: t.String() }) })),
 					}),
 				}),
+			}),
+		},
+	)
+	.get(
+		"/getKeywords",
+		async ({ query }) => {
+			const { tt } = query;
+
+			return await imdbClient.getKeywords({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					titleType: t.Object({
+						id: t.String(),
+					}),
+					keywordItemCategories: t.Array(
+						t.Object({
+							itemCategory: t.Object({
+								id: t.String(),
+								itemCategoryId: t.String(),
+								text: t.String(),
+							}),
+							keywords: t.Object({
+								__typename: t.Literal("TitleKeywordConnection"),
+								total: t.Number(),
+								edges: t.Array(
+									t.Object({
+										node: t.Object({
+											keyword: t.Object({
+												id: t.String(),
+												text: t.Object({
+													text: t.String(),
+												}),
+												category: t.Union([
+													t.Object({
+														id: t.String(),
+													}),
+													t.Null(),
+												]),
+											}),
+										}),
+									}),
+								),
+							}),
+						}),
+					),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getGenres",
+		async ({ query }) => {
+			const { tt } = query;
+
+			return await imdbClient.getGenres({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					id: t.String(),
+					titleGenres: t.Object({
+						genres: t.Array(
+							t.Object({
+								genre: t.Object({
+									genreId: t.String(),
+									text: t.String(),
+								}),
+							}),
+						),
+					}),
+				}),
+			}),
+		},
+	)
+	.get(
+		"/getRecommendations",
+		async ({ query }) => {
+			const { limit } = query;
+			return await getRecommendations(limit);
+		},
+		{
+			query: t.Object({
+				limit: t.Optional(t.Number()),
+			}),
+			response: t.Object({
+				sections: t.Array(
+					t.Object({
+						type: t.Union([
+							t.Literal("because_you_liked"),
+							t.Literal("top_genres"),
+							t.Literal("trending"),
+						]),
+						title: t.String(),
+						subtitle: t.String(),
+						recommendations: t.Array(
+							t.Object({
+								id: t.String(),
+								titleText: t.Object({
+									text: t.String(),
+								}),
+								primaryImage: t.Union([
+									t.Object({
+										url: t.String(),
+									}),
+									t.Null(),
+								]),
+								releaseYear: t.Union([
+									t.Object({
+										year: t.Number(),
+									}),
+									t.Null(),
+								]),
+								titleType: t.Object({
+									id: t.String(),
+									isSeries: t.Boolean(),
+								}),
+								score: t.Number(),
+								matchedGenres: t.Array(t.String()),
+								matchedKeywords: t.Array(t.String()),
+								reason: t.String(),
+							}),
+						),
+					}),
+				),
+				topGenres: t.Array(t.String()),
+				hasProfile: t.Boolean(),
+			}),
+		},
+	)
+	.post(
+		"/notInterested",
+		async ({ body }) => {
+			const { imdbId, mediaType } = body;
+			return await markNotInterested(imdbId, mediaType);
+		},
+		{
+			body: t.Object({
+				imdbId: t.String(),
+				mediaType: t.Union([t.Literal("movie"), t.Literal("tv")]),
+			}),
+			response: t.Object({
+				success: t.Boolean(),
+			}),
+		},
+	)
+	.delete(
+		"/notInterested",
+		async ({ body }) => {
+			const { imdbId } = body;
+			return await removeNotInterested(imdbId);
+		},
+		{
+			body: t.Object({
+				imdbId: t.String(),
+			}),
+			response: t.Object({
+				success: t.Boolean(),
 			}),
 		},
 	);

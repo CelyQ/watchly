@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type {
 	GetFullCastCrewResponse,
+	GetGenresResponse,
+	GetKeywordsResponse,
 	GetMostPopularResponse,
 	GetTitleDetailsResponse,
 	GetTitleEpisodesResponse,
@@ -139,5 +141,19 @@ export class ImdbClient {
 		url.searchParams.set("tt", tt);
 
 		return (await this.request<MoreLikeThisResponse>(url.toString())).data;
+	}
+
+	async getKeywords({ tt }: { tt: string }) {
+		const url = new URL(`https://${this.apiHost}/api/title/get-keywords`);
+		url.searchParams.set("tt", tt);
+
+		return (await this.request<GetKeywordsResponse>(url.toString())).data;
+	}
+
+	async getGenres({ tt }: { tt: string }) {
+		const url = new URL(`https://${this.apiHost}/api/title/get-genres`);
+		url.searchParams.set("tt", tt);
+
+		return (await this.request<GetGenresResponse>(url.toString())).data;
 	}
 }

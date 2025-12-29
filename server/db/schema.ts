@@ -135,3 +135,27 @@ export const tvShowProgress = pgTable(
 		),
 	],
 );
+
+// ---------- NOT INTERESTED ----------
+// Tracks titles the user marked as "not interested"
+// Used to filter out recommendations and improve the taste profile
+
+export const notInterested = pgTable(
+	"not_interested",
+	{
+		id: serial("id").primaryKey(),
+		userId: text("user_id").notNull(), // Better Auth user id
+		imdbId: text("imdb_id").notNull(), // IMDB ID (e.g. "tt1234567")
+		mediaType: mediaTypeEnum("media_type").notNull(), // "movie" | "tv"
+
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		unique("not_interested_user_id_imdb_id_unique").on(
+			table.userId,
+			table.imdbId,
+		),
+	],
+);

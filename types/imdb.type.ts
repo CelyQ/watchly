@@ -541,3 +541,38 @@ export interface GetKeywordsResponse {
 		};
 	};
 }
+
+export interface GetGenresResponse {
+	data: {
+		title: {
+			id: string;
+			titleGenres: {
+				__typename: "TitleGenres";
+				genres: Array<{
+					genre: {
+						genreId: string;
+						text: string;
+					};
+				}>;
+			};
+			titleType: {
+				__typename: "TitleType";
+				id: string;
+				text: string;
+				categories: Array<{
+					id: string;
+					text: string;
+					value: string;
+				}>;
+				canHaveEpisodes: boolean;
+				isEpisode: boolean;
+				isSeries: boolean;
+				displayableProperty: {
+					value: {
+						plainText: string;
+					};
+				};
+			};
+		};
+	};
+}

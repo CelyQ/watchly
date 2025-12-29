@@ -2,6 +2,7 @@
 
 import { useQueryState } from "nuqs";
 import { MediaListWithSuspense } from "./media/media-list";
+import { RecommendationsListWithSuspense } from "./media/recommendations-list";
 import { SearchResults } from "./search/search-results";
 
 interface HomeContentProps {
@@ -17,6 +18,9 @@ export function HomeContent({ initialLikedStatus }: HomeContentProps) {
 				<SearchResults initialLikedStatus={initialLikedStatus} />
 			) : (
 				<>
+					<RecommendationsListWithSuspense
+						initialLikedStatus={initialLikedStatus}
+					/>
 					<MediaListWithSuspense
 						mediaType="tv"
 						title="Popular TV Shows"
