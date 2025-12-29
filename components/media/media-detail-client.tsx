@@ -7,6 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
+import type { GetTitleDetailsResponse } from "@/types/imdb.type";
 import { LikeButton } from "./like-button";
 import { MarkAllButton } from "./mark-all-button";
 import { SeasonCard } from "./season-card";
@@ -21,7 +22,7 @@ async function fetchTitleDetails(titleId: string) {
 			throw new Error(`API error: ${response.error.status}`);
 		}
 
-		const { data } = response;
+		const { data } = response as { data: GetTitleDetailsResponse["data"] };
 
 		if (!data?.title)
 			throw new Error(`Invalid response structure for title ${titleId}`);

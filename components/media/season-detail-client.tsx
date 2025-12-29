@@ -7,6 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
+import type { GetTitleDetailsResponse } from "@/types/imdb.type";
 import { EpisodeWatchedButton } from "./episode-watched-button";
 
 async function fetchSeasonImages(
@@ -50,7 +51,7 @@ async function fetchTitleDetails(titleId: string) {
 
 		// The ImdbClient returns { title: {...} } and Eden wraps it in .data
 		// So response.data is { title: {...} }
-		const { data } = response;
+		const { data } = response as { data: GetTitleDetailsResponse["data"] };
 
 		if (!data?.title) {
 			throw new Error(`Invalid response structure for title ${titleId}`);

@@ -4,6 +4,7 @@ import type {
 	GetExternalIdsResponse,
 	GetSeasonImagesResponse,
 	SearchResponse,
+	WatchProvidersResponse,
 } from "@/types/tmdb.type";
 
 const supportedMethodsSchema = z.enum(["GET", "POST"]);
