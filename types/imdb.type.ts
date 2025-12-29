@@ -18,20 +18,20 @@ export interface GetMostPopularResponse {
 						year: number;
 						endYear: number | null;
 					};
-				releaseDate: {
-					__typename: "ReleaseDate";
-					month: number | null;
-					day: number | null;
-					year: number;
-					country: {
-						id: string;
+					releaseDate: {
+						__typename: "ReleaseDate";
+						month: number | null;
+						day: number | null;
+						year: number;
+						country: {
+							id: string;
+						};
+						restriction: null | string;
+						attributes: { id: string; text: string }[];
+						displayableProperty: {
+							qualifiersInMarkdownList: null | string[];
+						};
 					};
-					restriction: null | string;
-					attributes: { id: string; text: string }[];
-					displayableProperty: {
-						qualifiersInMarkdownList: null | string[];
-					};
-				};
 					titleType: {
 						__typename: "TitleType";
 						id: string;
@@ -490,6 +490,54 @@ export interface GetFullCastCrewResponse {
 				}>;
 				total: number;
 			};
+		};
+	};
+}
+export interface MoreLikeThisResponse {
+	data: {
+		title: {
+			moreLikeThisTitles: {
+				edges: Array<{
+					node: {
+						id: string;
+					};
+				}>;
+			};
+		};
+	};
+}
+
+export interface GetKeywordsResponse {
+	data: {
+		title: {
+			id: string;
+			titleType: {
+				id: string;
+			};
+			keywordItemCategories: Array<{
+				itemCategory: {
+					id: string;
+					itemCategoryId: string;
+					text: string;
+				};
+				keywords: {
+					__typename: "TitleKeywordConnection";
+					total: number;
+					edges: Array<{
+						node: {
+							keyword: {
+								id: string;
+								text: {
+									text: string;
+								};
+								category: {
+									id: string;
+								} | null;
+							};
+						};
+					}>;
+				};
+			}>;
 		};
 	};
 }

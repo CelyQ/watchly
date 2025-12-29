@@ -1,275 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, DollarSign, Play, ShoppingCart, Tv } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
-import type { WatchProvider, WatchProviderCountry } from "@/types/tmdb.type";
 import { LikeButton } from "./like-button";
 import { MarkAllButton } from "./mark-all-button";
 import { SeasonCard } from "./season-card";
-
-// TMDB image base URL for provider logos
-const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/original";
-
-// Common country codes to try as fallbacks
-const FALLBACK_COUNTRIES = ["US", "GB", "CA", "AU", "IN"];
-
-function ProviderLogo({
-	provider,
-	size = "md",
-}: {
-	provider: WatchProvider;
-	size?: "sm" | "md" | "lg";
-}) {
-	const sizeClasses = {
-		sm: "w-10 h-10",
-		md: "w-14 h-14",
-		lg: "w-16 h-16",
-	};
-
-	return (
-		<div
-			className={`${sizeClasses[size]} relative rounded-lg overflow-hidden bg-muted shrink-0`}
-			title={provider.provider_name}
-		>
-			<Image
-				src={`${TMDB_IMAGE_BASE}${provider.logo_path}`}
-				alt={provider.provider_name}
-				fill
-				className="object-cover"
-				sizes="64px"
-			/>
-		</div>
-	);
-}
-
-function ProviderGroup({
-	title,
-	icon: Icon,
-	providers,
-}: {
-	title: string;
-	icon: React.ComponentType<{ className?: string }>;
-	providers: WatchProvider[];
-}) {
-	if (!providers || providers.length === 0) return null;
-
-	// Sort by display priority
-	const sortedProviders = [...providers].sort(
-		(a, b) => a.display_priority - b.display_priority,
-	);
-
-	return (
-		<div className="space-y-3">
-			<div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-				<Icon className="w-4 h-4" />
-				<span>{title}</span>
-			</div>
-			<div className="flex gap-3 flex-wrap">
-				{sortedProviders.map((provider) => (
-					<ProviderLogo key={provider.provider_id} provider={provider} />
-				))}
-			</div>
-		</div>
-	);
-}
-
-// Country code to name mapping for common countries
-const COUNTRY_NAMES: Record<string, string> = {
-	US: "United States",
-	GB: "United Kingdom",
-	CA: "Canada",
-	AU: "Australia",
-	IN: "India",
-	DE: "Germany",
-	FR: "France",
-	JP: "Japan",
-	KR: "South Korea",
-	BR: "Brazil",
-	MX: "Mexico",
-	ES: "Spain",
-	IT: "Italy",
-	NL: "Netherlands",
-	SE: "Sweden",
-	NO: "Norway",
-	DK: "Denmark",
-	FI: "Finland",
-	PL: "Poland",
-	RU: "Russia",
-	TR: "Turkey",
-	AR: "Argentina",
-	CL: "Chile",
-	CO: "Colombia",
-	PE: "Peru",
-	ZA: "South Africa",
-	NZ: "New Zealand",
-	SG: "Singapore",
-	HK: "Hong Kong",
-	TW: "Taiwan",
-	TH: "Thailand",
-	MY: "Malaysia",
-	ID: "Indonesia",
-	PH: "Philippines",
-	VN: "Vietnam",
-	AE: "UAE",
-	SA: "Saudi Arabia",
-	IL: "Israel",
-	EG: "Egypt",
-	AT: "Austria",
-	CH: "Switzerland",
-	BE: "Belgium",
-	PT: "Portugal",
-	IE: "Ireland",
-	CZ: "Czech Republic",
-	HU: "Hungary",
-	RO: "Romania",
-	GR: "Greece",
-};
-
-const STORAGE_KEY = "watchly-watch-provider-country";
-
-function WatchProvidersSection({
-	providers,
-}: {
-	providers: Record<string, WatchProviderCountry>;
-}) {
-	const [selectedCountry, setSelectedCountry] = useState<string>("");
-	const [isInitialized, setIsInitialized] = useState(false);
-
-	// Get available countries from the providers data
-	const availableCountries = Object.keys(providers).sort();
-
-	// Initialize country selection only once
-	useEffect(() => {
-		if (isInitialized) return;
-
-		// Check localStorage first
-		const savedCountry = localStorage.getItem(STORAGE_KEY);
-		if (savedCountry && providers[savedCountry]) {
-			setSelectedCountry(savedCountry);
-			setIsInitialized(true);
-			return;
-		}
-
-		// Try browser locale as fallback
-		const locale = navigator.language || "en-US";
-		const parts = locale.split("-");
-		const browserCountry = parts.length > 1 ? parts[1].toUpperCase() : null;
-
-		if (browserCountry && providers[browserCountry]) {
-			setSelectedCountry(browserCountry);
-			localStorage.setItem(STORAGE_KEY, browserCountry);
-		} else {
-			// Use first available fallback country
-			const fallback = FALLBACK_COUNTRIES.find((c) => providers[c]);
-			const defaultCountry = fallback || availableCountries[0] || "US";
-			setSelectedCountry(defaultCountry);
-			localStorage.setItem(STORAGE_KEY, defaultCountry);
-		}
-
-		setIsInitialized(true);
-	}, [providers, availableCountries, isInitialized]);
-
-	// Handle country change and persist to localStorage
-	const handleCountryChange = (newCountry: string) => {
-		setSelectedCountry(newCountry);
-		localStorage.setItem(STORAGE_KEY, newCountry);
-	};
-
-	// Don't render until initialized
-	if (!isInitialized || !selectedCountry) {
-		return (
-			<div className="mb-8">
-				<h2 className="text-2xl font-semibold mb-4">Where to Watch</h2>
-				<div className="flex gap-4 overflow-x-auto pb-4">
-					{Array.from({ length: 4 }).map((_, i) => (
-						<div
-							key={`provider-init-skeleton-${i}`}
-							className="shrink-0 w-14 h-14 bg-muted rounded-lg animate-pulse"
-						/>
-					))}
-				</div>
-			</div>
-		);
-	}
-
-	const countryData = providers[selectedCountry];
-
-	if (!countryData) {
-		return null;
-	}
-
-	const hasAnyProviders =
-		(countryData.flatrate && countryData.flatrate.length > 0) ||
-		(countryData.rent && countryData.rent.length > 0) ||
-		(countryData.buy && countryData.buy.length > 0) ||
-		(countryData.ads && countryData.ads.length > 0);
-
-	if (!hasAnyProviders) {
-		return null;
-	}
-
-	// Get country display name
-	const getCountryName = (code: string) => COUNTRY_NAMES[code] || code;
-
-	return (
-		<div className="mb-8">
-			<div className="flex items-center justify-between mb-4">
-				<h2 className="text-2xl font-semibold">Where to Watch</h2>
-				<select
-					value={selectedCountry}
-					onChange={(e) => handleCountryChange(e.target.value)}
-					className="bg-muted text-foreground text-sm rounded-lg px-3 py-2 border border-border focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer min-w-[140px]"
-				>
-					{availableCountries.map((country) => (
-						<option key={country} value={country}>
-							{getCountryName(country)}
-						</option>
-					))}
-				</select>
-			</div>
-
-			<div className="space-y-6 bg-card rounded-xl p-6 border border-border">
-				<ProviderGroup
-					title="Stream"
-					icon={Play}
-					providers={countryData.flatrate || []}
-				/>
-				<ProviderGroup
-					title="Rent"
-					icon={DollarSign}
-					providers={countryData.rent || []}
-				/>
-				<ProviderGroup
-					title="Buy"
-					icon={ShoppingCart}
-					providers={countryData.buy || []}
-				/>
-				<ProviderGroup
-					title="Free with Ads"
-					icon={Tv}
-					providers={countryData.ads || []}
-				/>
-
-				{countryData.link && (
-					<a
-						href={countryData.link}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="inline-flex items-center gap-2 text-sm text-primary hover:underline mt-2"
-					>
-						View all options on TMDB →
-					</a>
-				)}
-			</div>
-		</div>
-	);
-}
 
 async function fetchTitleDetails(titleId: string) {
 	try {
@@ -375,23 +115,6 @@ async function fetchTitlePlot(titleId: string): Promise<string | null> {
 	}
 }
 
-async function fetchWatchProviders(titleId: string, mediaType: "movie" | "tv") {
-	try {
-		const response = await api.v1.media.getWatchProviders.get({
-			query: { tt: titleId, mediaType },
-		});
-
-		if (response.error) {
-			return null;
-		}
-
-		return response.data;
-	} catch (error) {
-		console.error("Error fetching watch providers:", error);
-		return null;
-	}
-}
-
 export function MediaDetailClient({ id }: { id: string }) {
 	const {
 		data: details,
@@ -426,13 +149,6 @@ export function MediaDetailClient({ id }: { id: string }) {
 		enabled: !!details,
 	});
 
-	// Fetch watch providers
-	const { data: watchProviders, isLoading: watchProvidersLoading } = useQuery({
-		queryKey: ["watchProviders", id, mediaType],
-		queryFn: () => fetchWatchProviders(id, mediaType),
-		enabled: !!details,
-	});
-
 	// Fetch progress for TV shows
 	const { data: progressData } = useQuery({
 		queryKey: ["tvProgress", id],
@@ -464,8 +180,6 @@ export function MediaDetailClient({ id }: { id: string }) {
 				imdbId: id,
 				episodes: episodesList,
 				isWatched,
-				title: details?.titleText?.text ?? "",
-				posterUrl: details?.primaryImage?.url ?? "",
 			});
 			if (response.error) {
 				const errorMessage =
@@ -706,25 +420,6 @@ export function MediaDetailClient({ id }: { id: string }) {
 						</div>
 					)}
 				</div>
-
-				{/* Watch Providers Section */}
-				{watchProvidersLoading ? (
-					<div className="mb-8">
-						<h2 className="text-2xl font-semibold mb-4">Where to Watch</h2>
-						<div className="flex gap-4 overflow-x-auto pb-4">
-							{Array.from({ length: 4 }).map((_, i) => (
-								<div
-									key={`provider-skeleton-${i}`}
-									className="shrink-0 w-14 h-14 bg-muted rounded-lg animate-pulse"
-								/>
-							))}
-						</div>
-					</div>
-				) : (
-					watchProviders?.results && (
-						<WatchProvidersSection providers={watchProviders.results} />
-					)
-				)}
 
 				{/* Cast Section */}
 				{castLoading ? (

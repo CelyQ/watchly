@@ -7,6 +7,7 @@ import type {
 	GetTitlePlotResponse,
 	GetTitleSeasonsResponse,
 	GetTopCastCrewResponse,
+	MoreLikeThisResponse,
 } from "@/types/imdb.type";
 
 const mediaTypeSchema = z.enum(["movie", "tv", "all"]);
@@ -131,5 +132,12 @@ export class ImdbClient {
 		url.searchParams.set("tt", tt);
 
 		return (await this.request<GetFullCastCrewResponse>(url.toString())).data;
+	}
+
+	async getMoreLikeThis({ tt }: { tt: string }) {
+		const url = new URL(`https://${this.apiHost}/api/title/get-more-like-this`);
+		url.searchParams.set("tt", tt);
+
+		return (await this.request<MoreLikeThisResponse>(url.toString())).data;
 	}
 }

@@ -1,3 +1,4 @@
+import { redis } from "bun";
 import { Elysia, t } from "elysia";
 import { z } from "zod";
 import { env } from "@/env";
@@ -119,279 +120,20 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 		async ({ query }) => {
 			const { tt } = query;
 
+			const cached = await redis.get(`imdb:title:details:${tt}`);
+
+			if (cached) {
+				return JSON.parse(cached);
+			}
+
 			const result = await imdbClient.getTitleDetails({ tt });
-			// Cast to satisfy TypeScript - IMDB client type definition has externalLinkRegion as string | null,
-			// but the actual API returns an object with DisplayableCountry structure
-			// Runtime validation will handle this correctly
-			// biome-ignore lint/suspicious/noExplicitAny: Type mismatch between IMDB client types and actual API response
-			return result as any;
+			await redis.set(`imdb:title:details:${tt}`, JSON.stringify(result));
+
+			return result;
 		},
 		{
 			query: t.Object({
 				tt: t.String(),
-			}),
-			response: t.Object({
-				title: t.Object({
-					__typename: t.Optional(t.Literal("Title")),
-					id: t.String(),
-					titleText: t.Optional(
-						t.Object({
-							text: t.String(),
-							isOriginalTitle: t.Optional(t.Boolean()),
-						}),
-					),
-					originalTitleText: t.Optional(
-						t.Object({
-							text: t.String(),
-							isOriginalTitle: t.Optional(t.Boolean()),
-						}),
-					),
-					releaseYear: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("YearRange")),
-							year: t.Number(),
-							endYear: t.Union([t.Number(), t.Null()]),
-						}),
-					),
-					releaseDate: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("ReleaseDate")),
-							month: t.Optional(t.Number()),
-							day: t.Optional(t.Number()),
-							year: t.Optional(t.Number()),
-							country: t.Optional(
-								t.Object({
-									id: t.String(),
-								}),
-							),
-							restriction: t.Union([t.String(), t.Null()]),
-							attributes: t.Optional(
-								t.Array(
-									t.Object({
-										id: t.String(),
-										text: t.String(),
-									}),
-								),
-							),
-							displayableProperty: t.Optional(
-								t.Object({
-									qualifiersInMarkdownList: t.Union([
-										t.Array(t.String()),
-										t.Null(),
-									]),
-								}),
-							),
-						}),
-					),
-					titleType: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("TitleType")),
-							id: t.String(),
-							text: t.String(),
-							categories: t.Optional(
-								t.Array(
-									t.Object({
-										id: t.String(),
-										text: t.String(),
-										value: t.String(),
-									}),
-								),
-							),
-							canHaveEpisodes: t.Optional(t.Boolean()),
-							isEpisode: t.Optional(t.Boolean()),
-							isSeries: t.Optional(t.Boolean()),
-							displayableProperty: t.Optional(
-								t.Object({
-									value: t.Object({
-										plainText: t.String(),
-									}),
-								}),
-							),
-						}),
-					),
-					primaryImage: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("Image")),
-							id: t.String(),
-							url: t.String(),
-							height: t.Number(),
-							width: t.Number(),
-						}),
-					),
-					runtime: t.Optional(
-						t.Union([
-							t.Object({
-								seconds: t.Number(),
-							}),
-							t.Null(),
-						]),
-					),
-					akas: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("AkaConnection")),
-							edges: t.Array(
-								t.Object({
-									node: t.Object({
-										attributes: t.Array(
-											t.Object({
-												id: t.String(),
-												text: t.String(),
-											}),
-										),
-										country: t.Union([
-											t.Object({
-												__typename: t.Optional(t.Literal("DisplayableCountry")),
-												id: t.String(),
-												text: t.String(),
-											}),
-											t.Null(),
-										]),
-										language: t.Union([
-											t.Object({
-												__typename: t.Literal("DisplayableLanguage"),
-												id: t.String(),
-												text: t.String(),
-											}),
-											t.Null(),
-										]),
-										displayableProperty: t.Object({
-											__typename: t.Optional(
-												t.Literal("DisplayableTitleAkaProperty"),
-											),
-											value: t.Object({
-												id: t.String(),
-												plainText: t.String(),
-											}),
-										}),
-									}),
-								}),
-							),
-							pageInfo: t.Optional(
-								t.Object({
-									__typename: t.Optional(t.Literal("PageInfo")),
-									hasNextPage: t.Boolean(),
-									hasPreviousPage: t.Boolean(),
-									startCursor: t.Union([t.String(), t.Null()]),
-									endCursor: t.Union([t.String(), t.Null()]),
-								}),
-							),
-							total: t.Optional(t.Number()),
-						}),
-					),
-					alternateVersions: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("AlternateVersionConnection")),
-							edges: t.Array(t.Record(t.String(), t.Unknown())),
-							total: t.Number(),
-							pageInfo: t.Optional(
-								t.Object({
-									__typename: t.Optional(t.Literal("PageInfo")),
-									hasNextPage: t.Boolean(),
-									hasPreviousPage: t.Boolean(),
-									startCursor: t.Union([t.String(), t.Null()]),
-									endCursor: t.Union([t.String(), t.Null()]),
-								}),
-							),
-						}),
-					),
-					countriesOfOrigin: t.Optional(
-						t.Object({
-							countries: t.Array(
-								t.Object({
-									__typename: t.Optional(t.Literal("CountryOfOrigin")),
-									id: t.String(),
-									text: t.String(),
-								}),
-							),
-						}),
-					),
-					filmingLocations: t.Optional(
-						t.Object({
-							__typename: t.Optional(t.Literal("FilmingLocationConnection")),
-							pageInfo: t.Optional(
-								t.Object({
-									__typename: t.Optional(t.Literal("PageInfo")),
-									hasNextPage: t.Boolean(),
-									hasPreviousPage: t.Boolean(),
-									startCursor: t.Union([t.String(), t.Null()]),
-									endCursor: t.Union([t.String(), t.Null()]),
-								}),
-							),
-							total: t.Number(),
-							edges: t.Array(
-								t.Object({
-									node: t.Object({
-										id: t.String(),
-										displayableProperty: t.Object({
-											__typename: t.Optional(
-												t.Literal("DisplayableTitleFilmingLocationProperty"),
-											),
-											value: t.Object({
-												id: t.String(),
-												plainText: t.String(),
-											}),
-										}),
-										attributes: t.Array(
-											t.Object({
-												text: t.String(),
-											}),
-										),
-										interestScore: t.Optional(
-											t.Object({
-												__typename: t.Optional(t.Literal("InterestScore")),
-												usersInterested: t.Number(),
-												usersVoted: t.Number(),
-											}),
-										),
-									}),
-								}),
-							),
-						}),
-					),
-					officialLinks: t.Optional(
-						t.Object({
-							edges: t.Array(
-								t.Object({
-									node: t.Object({
-										__typename: t.Optional(t.Literal("ExternalLink")),
-										url: t.String(),
-										label: t.String(),
-										externalLinkRegion: t.Union([
-											t.Object({
-												__typename: t.Optional(t.Literal("DisplayableCountry")),
-												id: t.String(),
-												text: t.String(),
-											}),
-											t.Null(),
-										]),
-									}),
-								}),
-							),
-						}),
-					),
-					spokenLanguages: t.Optional(
-						t.Object({
-							spokenLanguages: t.Array(
-								t.Object({
-									__typename: t.Optional(t.Literal("SpokenLanguage")),
-									id: t.String(),
-									text: t.String(),
-									displayableProperty: t.Optional(
-										t.Object({
-											__typename: t.Optional(
-												t.Literal("DisplayableTitleSpokenLanguageProperty"),
-											),
-											value: t.Object({
-												id: t.String(),
-												plainText: t.String(),
-											}),
-										}),
-									),
-								}),
-							),
-						}),
-					),
-				}),
 			}),
 		},
 	)
@@ -929,6 +671,26 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 						),
 					}),
 				),
+			}),
+		},
+	)
+	.get(
+		"/getMoreLikeThis",
+		async ({ query }) => {
+			const { tt } = query;
+
+			return await imdbClient.getMoreLikeThis({ tt });
+		},
+		{
+			query: t.Object({
+				tt: t.String(),
+			}),
+			response: t.Object({
+				title: t.Object({
+					moreLikeThisTitles: t.Object({
+						edges: t.Array(t.Object({ node: t.Object({ id: t.String() }) })),
+					}),
+				}),
 			}),
 		},
 	);
