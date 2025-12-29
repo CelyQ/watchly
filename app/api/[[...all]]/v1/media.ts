@@ -5,6 +5,7 @@ import { env } from "@/env";
 import { ImdbClient } from "@/server/client/imdb";
 import { TmdbClient } from "@/server/client/tmdb";
 import {
+	getNotInterested,
 	getRecommendations,
 	markNotInterested,
 	removeNotInterested,
@@ -831,6 +832,18 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 				),
 				topGenres: t.Array(t.String()),
 				hasProfile: t.Boolean(),
+			}),
+		},
+	)
+	.get(
+		"/notInterested",
+		async () => {
+			const notInterestedItems = await getNotInterested();
+			return { notInterested: notInterestedItems };
+		},
+		{
+			response: t.Object({
+				notInterested: t.Array(t.String()),
 			}),
 		},
 	)

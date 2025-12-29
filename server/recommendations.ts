@@ -716,7 +716,7 @@ export async function removeNotInterested(
 }
 
 // Get all not interested items for the user
-export async function getNotInterestedItems(): Promise<string[]> {
+export async function getNotInterested(): Promise<string[]> {
 	const session = await auth.api.getSession({
 		headers: await headers(),
 	});
