@@ -1,34 +1,33 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { headers } from "next/headers";
+import { Syne, DM_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { Providers } from "./providers";
-import { Nav } from "@/components/nav";
-import { auth } from "@/lib/auth";
 
 import "./globals.css";
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
+const syne = Syne({
+	variable: "--font-syne",
 	subsets: ["latin"],
+	weight: ["400", "500", "600", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
+const dmSans = DM_Sans({
+	variable: "--font-dm-sans",
 	subsets: ["latin"],
+	weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-	title: "Watchly",
+	title: "Watchly — Track What You Watch",
 	description:
-		"Watchly is a platform for tracking your watched movies and TV shows",
+		"Never lose track of your favorite movies and TV shows. Watchly helps you organize, discover, and share what you're watching.",
 	icons: {
 		icon: "/favicon.ico",
 	},
 	openGraph: {
-		title: "Watchly",
+		title: "Watchly — Track What You Watch",
 		description:
-			"Watchly is a platform for tracking your watched movies and TV shows",
+			"Never lose track of your favorite movies and TV shows. Watchly helps you organize, discover, and share what you're watching.",
 		images: ["/favicon.ico"],
 	},
 };
@@ -38,26 +37,10 @@ export default async function RootLayout({
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	const session = await auth.api.getSession({
-		headers: await headers(),
-	});
-
 	return (
 		<html lang="en">
-			<head>
-				{/* Preconnect to external domains for faster resource loading */}
-				<link
-					rel="preconnect"
-					href="https://m.media-amazon.com"
-					crossOrigin="anonymous"
-				/>
-				<link rel="dns-prefetch" href="https://m.media-amazon.com" />
-			</head>
-			<body
-				className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-			>
+			<body className={`${syne.variable} ${dmSans.variable} antialiased`}>
 				<Providers>
-					{session?.user ? <Nav /> : null}
 					{children}
 					<Toaster />
 				</Providers>

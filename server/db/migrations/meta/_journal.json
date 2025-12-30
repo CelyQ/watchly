@@ -50,6 +50,13 @@
       "when": 1767012000000,
       "tag": "0006_add_not_interested_table",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1767100742105,
+      "tag": "0007_stripe",
+      "breakpoints": true
     }
   ]
 }

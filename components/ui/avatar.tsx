@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { User } from "lucide-react";
+import Image from "next/image";
 
 interface AvatarProps {
 	src?: string | null;

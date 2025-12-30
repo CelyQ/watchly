@@ -13,6 +13,8 @@ export const env = createEnv({
 		IMDB_API_KEY: z.string(),
 		IMDB_API_HOST: z.string(),
 		TMDB_API_KEY: z.string(),
+		STRIPE_SECRET_KEY: z.string(),
+		STRIPE_WEBHOOK_SECRET: z.string(),
 	},
 	client: {
 		NEXT_PUBLIC_APP_URL: z.string(),
