@@ -2,7 +2,7 @@ import { expo } from "@better-auth/expo";
 import { stripe } from "@better-auth/stripe";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { nextCookies } from "better-auth/next-js";
+// import { nextCookies } from "better-auth/next-js"; // Temporarily disabled for React Native compatibility
 import Stripe from "stripe";
 import { env } from "@/env";
 import { db } from "@/server/db";
@@ -53,6 +53,14 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, {
 		provider: "pg",
 	}),
+	// Enable email/password authentication only in development
+	emailAndPassword:
+		process.env.NODE_ENV === "development"
+			? {
+					enabled: true,
+					requireEmailVerification: false, // Disable email verification in dev for easier testing
+				}
+			: undefined,
 	socialProviders: {
 		google: {
 			clientId: env.GOOGLE_CLIENT_ID,
@@ -79,8 +87,12 @@ export const auth = betterAuth({
 			: []),
 	],
 	plugins: [
-		nextCookies(),
+		// Expo plugin handles React Native state storage via AsyncStorage
+		// For React Native, state is stored in AsyncStorage and passed in requests
 		expo(),
+		// nextCookies() is commented out to avoid conflicts with Expo plugin on React Native
+		// If you need web cookie support, you may need to conditionally apply this
+		// nextCookies(),
 		stripe({
 			stripeClient,
 			stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
@@ -165,15 +177,9 @@ export const auth = betterAuth({
 				enabled: true,
 				plans: [
 					{
-						name: "Base - Monthly",
+						name: "Base",
 						priceId: "price_1Sk2gRDZjW7EHF5cgnpeJtQf", // monthly
-						freeTrial: {
-							days: 14,
-						},
-					},
-					{
-						name: "Base - Yearly",
-						priceId: "price_1Sk2gRDZjW7EHF5cPmFcY0Se", // yearly
+						annualDiscountPriceId: "price_1Sk2gRDZjW7EHF5cPmFcY0Se",
 						freeTrial: {
 							days: 14,
 						},

@@ -1,9 +1,16 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { signIn } from "@/lib/auth-client";
+import { signIn, signUp } from "@/lib/auth-client";
+import { useState } from "react";
+
+const isDev = process.env.NODE_ENV === "development";
 
 export default function SignInPage() {
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
+	const [isSignUp, setIsSignUp] = useState(false);
+
 	const googleSignInMutation = useMutation({
 		mutationFn: async () => {
 			await signIn.social({
@@ -28,12 +35,48 @@ export default function SignInPage() {
 		},
 	});
 
+	const passwordAuthMutation = useMutation({
+		mutationFn: async () => {
+			if (isSignUp) {
+				await signUp.email({
+					email,
+					password,
+					name: email.split("@")[0], // Use email prefix as name
+				});
+			} else {
+				await signIn.email({
+					email,
+					password,
+				});
+			}
+			// Redirect after successful auth
+			window.location.href = "/";
+		},
+		onError: (error) => {
+			console.error("Password auth error:", error);
+			alert(
+				`${isSignUp ? "Sign up" : "Sign in"} failed: ${
+					error instanceof Error ? error.message : "Unknown error"
+				}`,
+			);
+		},
+	});
+
 	const handleGoogleSignIn = () => {
 		googleSignInMutation.mutate();
 	};
 
 	const handleAppleSignIn = () => {
 		appleSignInMutation.mutate();
+	};
+
+	const handlePasswordAuth = (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!email || !password) {
+			alert("Please enter both email and password");
+			return;
+		}
+		passwordAuthMutation.mutate();
 	};
 
 	return (
@@ -45,6 +88,83 @@ export default function SignInPage() {
 						Sign in to continue
 					</p>
 				</div>
+
+				{isDev && (
+					<div className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
+						<h2 className="mb-3 text-lg font-medium text-yellow-600 dark:text-yellow-400">
+							{isSignUp ? "Sign Up (Dev Only)" : "Sign In (Dev Only)"}
+						</h2>
+						<form onSubmit={handlePasswordAuth} className="space-y-3">
+							<div>
+								<label
+									htmlFor="email"
+									className="block text-sm font-medium text-foreground"
+								>
+									Email
+								</label>
+								<input
+									id="email"
+									type="email"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									required
+									className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+									placeholder="you@example.com"
+								/>
+							</div>
+							<div>
+								<label
+									htmlFor="password"
+									className="block text-sm font-medium text-foreground"
+								>
+									Password
+								</label>
+								<input
+									id="password"
+									type="password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									required
+									className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+									placeholder="••••••••"
+								/>
+							</div>
+							<button
+								type="submit"
+								disabled={passwordAuthMutation.isPending}
+								className="w-full rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+							>
+								{passwordAuthMutation.isPending
+									? "Processing..."
+									: isSignUp
+										? "Sign Up"
+										: "Sign In"}
+							</button>
+							<button
+								type="button"
+								onClick={() => setIsSignUp(!isSignUp)}
+								className="w-full text-sm text-muted-foreground hover:text-foreground"
+							>
+								{isSignUp
+									? "Already have an account? Sign in"
+									: "Don't have an account? Sign up"}
+							</button>
+						</form>
+					</div>
+				)}
+
+				{isDev && (
+					<div className="relative">
+						<div className="absolute inset-0 flex items-center">
+							<div className="w-full border-t border-border"></div>
+						</div>
+						<div className="relative flex justify-center text-xs uppercase">
+							<span className="bg-background px-2 text-muted-foreground">
+								Or continue with
+							</span>
+						</div>
+					</div>
+				)}
 
 				<div className="space-y-3">
 					<button
