@@ -56,6 +56,7 @@ const app = new Elysia({ prefix: "/api" })
 	.use(billingV1) // Billing endpoints (auth required, subscription not required)
 	.use(protectedV1); // Protected endpoints (subscription required)
 	// Webhook endpoints are handled by dedicated Next.js route at /api/webhook/stripe
+	// Next.js routes more specific paths first, so /api/webhook/stripe won't hit this catch-all
 
 export const GET = app.fetch;
 export const POST = app.fetch;

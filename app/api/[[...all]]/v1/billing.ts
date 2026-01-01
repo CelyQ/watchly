@@ -152,16 +152,11 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 					: undefined,
 			);
 
-			// Get publishable key
-			const publishableKey =
-				process.env.STRIPE_PUBLISHABLE_KEY ||
-				env.STRIPE_SECRET_KEY.replace(/^sk_(test_|live_)?/, "pk_$1");
-
 			const response = {
 				paymentIntent: paymentIntent.client_secret,
 				customerSessionClientSecret: customerSession.client_secret,
 				customer: customerId,
-				publishableKey,
+				publishableKey: env.STRIPE_PUBLISHABLE_KEY,
 			};
 
 			// Log response for debugging (remove sensitive data in production)
