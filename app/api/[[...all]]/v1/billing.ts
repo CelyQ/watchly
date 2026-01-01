@@ -44,42 +44,66 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 			}
 
 			// Extract parameters from request body
-			const { plan, priceId, annual = false, connectedAccountId } = body as {
-				plan?: string;
-				priceId?: string;
-				annual?: boolean;
+			const {
+				amount,
+				currency = "eur",
+				connectedAccountId,
+				priceId,
+				plan,
+				annual: annualParam = false,
+			} = body as {
+				amount: number;
+				currency?: string;
 				connectedAccountId?: string;
+				priceId?: string;
+				plan?: string;
+				annual?: boolean;
 			};
 
-			// Determine the price ID
-			let finalPriceId: string;
-			let planName: string;
+			if (!amount || amount <= 0) {
+				throw new Error("Invalid amount");
+			}
+
+			// Use an existing Customer ID if this is a returning customer.
+			// Otherwise create a new customer
+			const customerId = await getStripeCustomer(userId);
+
+			// Determine price ID and plan name for subscription creation (optional metadata)
+			let finalPriceId: string | undefined;
+			let planName: string | undefined;
+			let annual = annualParam;
 
 			if (priceId) {
-				// If priceId is provided directly, use it
 				finalPriceId = priceId;
-				// Try to find the plan name from the price ID
 				planName =
 					Object.entries(PLAN_PRICE_MAP).find(
 						([, prices]) =>
 							prices.monthly === priceId || prices.annual === priceId,
 					)?.[0] || "Base";
 			} else if (plan) {
-				// If plan name is provided, map it to price ID
-				planName = plan;
-				const planPrices = PLAN_PRICE_MAP[plan];
-				if (!planPrices) {
-					throw new Error(`Unknown plan: ${plan}`);
+				// Check if plan is a billing period (monthly/annual) or a plan name (Base)
+				if (plan === "monthly" || plan === "annual") {
+					// Treat as billing period, default to Base plan
+					planName = "Base";
+					annual = plan === "annual";
+					const planPrices = PLAN_PRICE_MAP[planName];
+					if (planPrices) {
+						finalPriceId = annual && planPrices.annual
+							? planPrices.annual
+							: planPrices.monthly;
+					}
+				} else {
+					// Treat as plan name
+					planName = plan;
+					const planPrices = PLAN_PRICE_MAP[plan];
+					if (!planPrices) {
+						throw new Error(`Unknown plan: ${plan}`);
+					}
+					finalPriceId = annual && planPrices.annual
+						? planPrices.annual
+						: planPrices.monthly;
 				}
-				finalPriceId = annual && planPrices.annual
-					? planPrices.annual
-					: planPrices.monthly;
-			} else {
-				throw new Error("Either 'plan' or 'priceId' is required");
 			}
-
-			// Get or create Stripe customer
-			const customerId = await getStripeCustomer(userId);
 
 			// Create customer session for mobile payment element
 			const customerSession = await stripe.customerSessions.create(
@@ -103,25 +127,23 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 					: undefined,
 			);
 
-			// Create subscription with metadata for Better Auth webhook sync
-			const subscription = await stripe.subscriptions.create(
+			// Create PaymentIntent with metadata for subscription creation
+			const paymentIntent = await stripe.paymentIntents.create(
 				{
+					amount: Math.round(amount),
+					currency: currency.toLowerCase(),
 					customer: customerId,
-					items: [
-						{
-							price: finalPriceId,
-						},
-					],
-					payment_behavior: "default_incomplete",
-					payment_settings: {
-						save_default_payment_method: "on_subscription",
+					// In the latest version of the API, specifying the `automatic_payment_methods` parameter
+					// is optional because Stripe enables its functionality by default.
+					automatic_payment_methods: {
+						enabled: true,
 					},
 					metadata: {
-						plan: planName,
-						referenceId: userId,
-						annual: annual.toString(),
+						userId,
+						...(finalPriceId && { priceId: finalPriceId }),
+						...(planName && { plan: planName }),
+						...(planName && { annual: annual.toString() }),
 					},
-					expand: ["latest_invoice.payment_intent"],
 				},
 				connectedAccountId
 					? {
@@ -130,199 +152,37 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 					: undefined,
 			);
 
-			// Get the client secret from the payment intent
-			const invoice = subscription.latest_invoice;
-			if (!invoice || typeof invoice === "string") {
-				throw new Error("Failed to retrieve invoice for subscription");
-			}
-
-			// Access payment_intent from expanded invoice
-			const paymentIntent = (invoice as Stripe.Invoice & {
-				payment_intent?: Stripe.PaymentIntent | string | null;
-			}).payment_intent;
-
-			if (
-				!paymentIntent ||
-				typeof paymentIntent === "string" ||
-				!paymentIntent.client_secret
-			) {
-				throw new Error("Failed to create payment intent for subscription");
-			}
-
-			const clientSecret = paymentIntent.client_secret;
-
-			// Get publishable key from environment or derive from secret key
+			// Get publishable key
 			const publishableKey =
 				process.env.STRIPE_PUBLISHABLE_KEY ||
 				env.STRIPE_SECRET_KEY.replace(/^sk_(test_|live_)?/, "pk_$1");
 
-			return {
-				subscriptionId: subscription.id,
-				paymentIntentClientSecret: clientSecret,
+			const response = {
+				paymentIntent: paymentIntent.client_secret,
 				customerSessionClientSecret: customerSession.client_secret,
-				customerId: customerId,
+				customer: customerId,
 				publishableKey,
 			};
+
+			// Log response for debugging (remove sensitive data in production)
+			console.log("[PAYMENT_SHEET] Response fields:", {
+				hasPaymentIntent: !!response.paymentIntent,
+				hasCustomerSessionClientSecret: !!response.customerSessionClientSecret,
+				hasCustomer: !!response.customer,
+				hasPublishableKey: !!response.publishableKey,
+			});
+
+			return response;
 		},
 		{
 			body: t.Object({
-				plan: t.Optional(t.String()),
-				priceId: t.Optional(t.String()),
-				annual: t.Optional(t.Boolean()),
+				amount: t.Number(),
+				currency: t.Optional(t.String()),
 				connectedAccountId: t.Optional(t.String()),
-			}),
-		},
-	)
-	// Create Checkout Session for Stripe-hosted payment page
-	// Documentation: https://docs.stripe.com/get-started/use-cases/saas-subscriptions
-	.post(
-		"/checkout-session",
-		async (context) => {
-			const { body, userId } = context;
-
-			if (!userId) {
-				throw new Error("Unauthorized");
-			}
-
-			// Extract parameters from request body
-			const {
-				plan,
-				priceId,
-				annual = false,
-				trialPeriodDays,
-				trialEnd,
-				billingCycleAnchor,
-				successUrl,
-				cancelUrl,
-			} = body as {
-				plan?: string;
-				priceId?: string;
-				annual?: boolean;
-				trialPeriodDays?: number;
-				trialEnd?: number;
-				billingCycleAnchor?: number;
-				successUrl?: string;
-				cancelUrl?: string;
-			};
-
-			// Determine the price ID
-			let finalPriceId: string;
-			let planName: string;
-
-			if (priceId) {
-				finalPriceId = priceId;
-				planName =
-					Object.entries(PLAN_PRICE_MAP).find(
-						([, prices]) =>
-							prices.monthly === priceId || prices.annual === priceId,
-					)?.[0] || "Base";
-			} else if (plan) {
-				planName = plan;
-				const planPrices = PLAN_PRICE_MAP[plan];
-				if (!planPrices) {
-					throw new Error(`Unknown plan: ${plan}`);
-				}
-				finalPriceId = annual && planPrices.annual
-					? planPrices.annual
-					: planPrices.monthly;
-			} else {
-				throw new Error("Either 'plan' or 'priceId' is required");
-			}
-
-			// Get or create Stripe customer
-			const customerId = await getStripeCustomer(userId);
-
-			// Build subscription data with optional trial and billing cycle anchor
-			const subscriptionData: Stripe.Checkout.SessionCreateParams.SubscriptionData =
-				{
-					metadata: {
-						plan: planName,
-						referenceId: userId,
-						annual: annual.toString(),
-					},
-				};
-
-			if (trialPeriodDays !== undefined) {
-				subscriptionData.trial_period_days = trialPeriodDays;
-			}
-
-			if (trialEnd !== undefined) {
-				subscriptionData.trial_end = trialEnd;
-			}
-
-			if (billingCycleAnchor !== undefined) {
-				subscriptionData.billing_cycle_anchor = billingCycleAnchor;
-			}
-
-			// Get base URL from environment or use default
-			const baseUrl = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
-			// Create Checkout Session
-			const session = await stripe.checkout.sessions.create({
-				customer: customerId,
-				mode: "subscription",
-				line_items: [
-					{
-						price: finalPriceId,
-						quantity: 1,
-					},
-				],
-				subscription_data: subscriptionData,
-				success_url:
-					successUrl ||
-					`${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
-				cancel_url: cancelUrl || `${baseUrl}/cancel`,
-			});
-
-			return {
-				sessionId: session.id,
-				url: session.url,
-			};
-		},
-		{
-			body: t.Object({
-				plan: t.Optional(t.String()),
 				priceId: t.Optional(t.String()),
+				plan: t.Optional(t.String()),
 				annual: t.Optional(t.Boolean()),
-				trialPeriodDays: t.Optional(t.Number()),
-				trialEnd: t.Optional(t.Number()),
-				billingCycleAnchor: t.Optional(t.Number()),
-				successUrl: t.Optional(t.String()),
-				cancelUrl: t.Optional(t.String()),
 			}),
 		},
 	)
-	// Create Customer Portal session for subscription management
-	.post(
-		"/customer-portal",
-		async (context) => {
-			const { body, userId } = context;
-
-			if (!userId) {
-				throw new Error("Unauthorized");
-			}
-
-			const { returnUrl } = body as { returnUrl?: string };
-
-			// Get or create Stripe customer
-			const customerId = await getStripeCustomer(userId);
-
-			// Get base URL from environment or use default
-			const baseUrl = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
-			// Create Customer Portal session
-			const session = await stripe.billingPortal.sessions.create({
-				customer: customerId,
-				return_url: returnUrl || `${baseUrl}/account`,
-			});
-
-			return {
-				url: session.url,
-			};
-		},
-		{
-			body: t.Object({
-				returnUrl: t.Optional(t.String()),
-			}),
-		},
-	);
+	
