@@ -105,11 +105,13 @@ async function fetchTVShowStructure(
 }
 
 // Helper function to get last watched episode
+// Orders by season and episode number (descending) to ensure deterministic results
+// when multiple episodes are updated in parallel with the same timestamp
 async function getLastWatchedEpisode(
 	userId: string,
 	imdbId: string,
 ): Promise<{ season: number; episode: number } | null> {
-	const sortedByDate = await db
+	const sortedEpisodes = await db
 		.select()
 		.from(episodeProgress)
 		.where(
@@ -119,16 +121,19 @@ async function getLastWatchedEpisode(
 				eq(episodeProgress.isWatched, true),
 			),
 		)
-		.orderBy(desc(episodeProgress.updatedAt))
+		.orderBy(
+			desc(episodeProgress.seasonNumber),
+			desc(episodeProgress.episodeNumber),
+		)
 		.limit(1);
 
-	if (sortedByDate.length === 0) {
+	if (sortedEpisodes.length === 0) {
 		return null;
 	}
 
 	return {
-		season: sortedByDate[0].seasonNumber,
-		episode: sortedByDate[0].episodeNumber,
+		season: sortedEpisodes[0].seasonNumber,
+		episode: sortedEpisodes[0].episodeNumber,
 	};
 }
 

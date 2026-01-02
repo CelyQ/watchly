@@ -88,9 +88,10 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 					annual = plan === "annual";
 					const planPrices = PLAN_PRICE_MAP[planName];
 					if (planPrices) {
-						finalPriceId = annual && planPrices.annual
-							? planPrices.annual
-							: planPrices.monthly;
+						finalPriceId =
+							annual && planPrices.annual
+								? planPrices.annual
+								: planPrices.monthly;
 					}
 				} else {
 					// Treat as plan name
@@ -99,9 +100,10 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 					if (!planPrices) {
 						throw new Error(`Unknown plan: ${plan}`);
 					}
-					finalPriceId = annual && planPrices.annual
-						? planPrices.annual
-						: planPrices.monthly;
+					finalPriceId =
+						annual && planPrices.annual
+							? planPrices.annual
+							: planPrices.monthly;
 				}
 			}
 
@@ -159,14 +161,6 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 				publishableKey: env.STRIPE_PUBLISHABLE_KEY,
 			};
 
-			// Log response for debugging (remove sensitive data in production)
-			console.log("[PAYMENT_SHEET] Response fields:", {
-				hasPaymentIntent: !!response.paymentIntent,
-				hasCustomerSessionClientSecret: !!response.customerSessionClientSecret,
-				hasCustomer: !!response.customer,
-				hasPublishableKey: !!response.publishableKey,
-			});
-
 			return response;
 		},
 		{
@@ -179,5 +173,4 @@ export const billingEndpoints = new Elysia({ prefix: "/billing" })
 				annual: t.Optional(t.Boolean()),
 			}),
 		},
-	)
-	
+	);

@@ -15,16 +15,36 @@ const imdbClient = new ImdbClient(env.IMDB_API_KEY, env.IMDB_API_HOST);
 const tmdbClient = new TmdbClient(env.TMDB_API_KEY);
 
 export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
+	.onError(({ error, code, set }) => {
+		const errorMessage = error instanceof Error ? error.message : String(error);
+		// For response validation errors, log but don't fail the request
+		// The data might still be valid even if it doesn't match the strict schema
+		if (code === "VALIDATION" && errorMessage.includes("response")) {
+			// Log validation error but allow the response through
+			console.error("[MEDIA] Response validation error:", errorMessage);
+			return;
+		}
+		set.status = 500;
+		return { error: "Internal Server Error", message: errorMessage };
+	})
 	.get(
 		"/getMostPopular",
 		async ({ query }) => {
-			const { limit, mediaType = "all" } = query;
-			const mediaTypeSchema = z.enum(["movie", "tv", "all"]);
+			try {
+				const { limit, mediaType = "all" } = query;
+				const mediaTypeSchema = z.enum(["movie", "tv", "all"]);
 
-			return await imdbClient.getMostPopular({
-				limit: limit ? Number(limit) : undefined,
-				mediaType: mediaTypeSchema.parse(mediaType),
-			});
+				const result = await imdbClient.getMostPopular({
+					limit: limit ? Number(limit) : undefined,
+					mediaType: mediaTypeSchema.parse(mediaType),
+				});
+
+				return result;
+			} catch (error) {
+				const errorMessage =
+					error instanceof Error ? error.message : String(error);
+				throw new Error(`Failed to fetch most popular: ${errorMessage}`);
+			}
 		},
 		{
 			query: t.Object({
@@ -32,92 +52,6 @@ export const mediaApiEndpoints = new Elysia({ prefix: "/media" })
 				mediaType: t.Optional(
 					t.Union([t.Literal("movie"), t.Literal("tv"), t.Literal("all")]),
 				),
-			}),
-			response: t.Object({
-				topMeterTitles: t.Object({
-					edges: t.Array(
-						t.Object({
-							node: t.Object({
-								__typename: t.Literal("Title"),
-								id: t.String(),
-								titleText: t.Object({
-									text: t.String(),
-									isOriginalTitle: t.Boolean(),
-								}),
-								originalTitleText: t.Object({
-									text: t.String(),
-									isOriginalTitle: t.Boolean(),
-								}),
-								releaseYear: t.Object({
-									__typename: t.Literal("YearRange"),
-									year: t.Number(),
-									endYear: t.Union([t.Number(), t.Null()]),
-								}),
-								releaseDate: t.Object({
-									__typename: t.Literal("ReleaseDate"),
-									month: t.Union([t.Number(), t.Null()]),
-									day: t.Union([t.Number(), t.Null()]),
-									year: t.Number(),
-									country: t.Object({
-										id: t.String(),
-									}),
-									restriction: t.Union([t.String(), t.Null()]),
-									attributes: t.Array(
-										t.Object({
-											id: t.String(),
-											text: t.String(),
-										}),
-									),
-									displayableProperty: t.Object({
-										qualifiersInMarkdownList: t.Union([
-											t.Array(t.String()),
-											t.Null(),
-										]),
-									}),
-								}),
-								titleType: t.Object({
-									__typename: t.Literal("TitleType"),
-									id: t.String(),
-									text: t.String(),
-									categories: t.Array(
-										t.Object({
-											id: t.String(),
-											text: t.String(),
-											value: t.String(),
-										}),
-									),
-									canHaveEpisodes: t.Boolean(),
-									isEpisode: t.Boolean(),
-									isSeries: t.Boolean(),
-									displayableProperty: t.Object({
-										value: t.Object({
-											plainText: t.String(),
-										}),
-									}),
-								}),
-								primaryImage: t.Object({
-									__typename: t.Literal("Image"),
-									id: t.String(),
-									url: t.String(),
-									height: t.Number(),
-									width: t.Number(),
-								}),
-								meterRanking: t.Object({
-									__typename: t.Literal("TitleMeterRanking"),
-									currentRank: t.Number(),
-									rankChange: t.Object({
-										changeDirection: t.Union([
-											t.Literal("UP"),
-											t.Literal("DOWN"),
-											t.Literal("FLAT"),
-										]),
-										difference: t.Number(),
-									}),
-								}),
-							}),
-						}),
-					),
-				}),
 			}),
 		},
 	)

@@ -16,18 +16,11 @@ const stripeClient = new Stripe(env.STRIPE_SECRET_KEY, {
  */
 async function getUserId(headers: Headers): Promise<string | null> {
 	try {
-		console.log("[BILLING] getUserId called, checking session...");
 		const session = await auth.api.getSession({
 			headers,
 		});
-		console.log("[BILLING] Session result:", {
-			hasSession: !!session,
-			hasUser: !!session?.user,
-			userId: session?.user?.id,
-		});
 		return session?.user?.id || null;
-	} catch (error) {
-		console.error("[BILLING] Error getting user ID:", error);
+	} catch {
 		return null;
 	}
 }
@@ -40,12 +33,6 @@ async function getUserId(headers: Headers): Promise<string | null> {
 export const requireAuth = new Elysia()
 	.onError(({ error, code, set }) => {
 		const errorMessage = error instanceof Error ? error.message : String(error);
-		console.error("[BILLING] requireAuth error:", {
-			message: errorMessage,
-			code,
-			error: error instanceof Error ? error.stack : String(error),
-		});
-
 		if (code === "VALIDATION" || errorMessage === "Unauthorized") {
 			set.status = 401;
 			return {
@@ -53,7 +40,6 @@ export const requireAuth = new Elysia()
 				message: "Authentication required",
 			};
 		}
-
 		set.status = 500;
 		return {
 			error: "Internal Server Error",
@@ -61,27 +47,16 @@ export const requireAuth = new Elysia()
 		};
 	})
 	.derive(async ({ request }) => {
-		console.log("[BILLING] requireAuth derive called");
 		const headers = new Headers();
 		request.headers.forEach((value, key) => {
 			headers.set(key, value);
 		});
 
-		console.log("[BILLING] requireAuth - checking authentication...");
 		const userId = await getUserId(headers);
-		console.log("[BILLING] requireAuth - getUserId result:", userId);
-
 		if (!userId) {
-			console.error(
-				"[BILLING] requireAuth - No userId found, throwing Unauthorized",
-			);
 			throw new Error("Unauthorized");
 		}
 
-		console.log(
-			"[BILLING] requireAuth - Authentication successful, userId:",
-			userId,
-		);
 		return {
 			userId,
 			headers,
