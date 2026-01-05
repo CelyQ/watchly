@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Watchly
 
-## Getting Started
+A Next.js web application for tracking and discovering movies and TV shows.
 
-First, run the development server:
+## Running the Project
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### Prerequisites
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Node.js installed
+- Bun package manager
+- A PostgreSQL database (or compatible database)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Installation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Install dependencies:
 
-## Learn More
+   ```bash
+   bun install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. Set up environment variables:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   Create a `.env` file in the root directory and add the required environment variables:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   **Server variables:**
+   - `DATABASE_URL` - PostgreSQL database connection string
+   - `BETTER_AUTH_URL` - Authentication service URL
+   - `BETTER_AUTH_SECRET` - Authentication secret key
+   - `GOOGLE_CLIENT_ID` - Google OAuth client ID
+   - `GOOGLE_CLIENT_SECRET` - Google OAuth client secret
+   - `APPLE_CLIENT_ID` - Apple OAuth client ID
+   - `APPLE_CLIENT_SECRET` - Apple OAuth client secret
+   - `IMDB_API_KEY` - IMDb API key
+   - `IMDB_API_HOST` - IMDb API host
+   - `TMDB_API_KEY` - The Movie Database API key
+   - `STRIPE_SECRET_KEY` - Stripe secret key
+   - `STRIPE_PUBLISHABLE_KEY` - Stripe publishable key
+   - `STRIPE_WEBHOOK_SECRET` - Stripe webhook secret
+   - `STRIPE_WEBHOOK_PAYMENT_SECRET` - Stripe payment webhook secret
 
-## Deploy on Vercel
+   **Client variables:**
+   - `NEXT_PUBLIC_APP_URL` - Public application URL
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Set up the database:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Run database migrations:
+
+   ```bash
+   bun run db:migrate
+   ```
+
+4. Start the development server:
+
+   ```bash
+   bun run dev
+   ```
+
+   The application will be available at [http://localhost:3000](http://localhost:3000).
+
+## Development Tools
+
+### Biome
+
+This project uses [Biome](https://biomejs.dev/) for code formatting and linting. Biome is a fast, all-in-one tool that replaces ESLint and Prettier.
+
+- **Format code**: Run `bun run format` to automatically format all files according to the Biome configuration
+- **Configuration**: Biome settings are defined in `biome.json`
+- Biome provides fast formatting and linting with zero configuration needed for most projects
+
+### Database Migrations
+
+This project uses [Drizzle ORM](https://orm.drizzle.team/) for database management.
+
+- **Generate migrations**: Run `bun run db:generate` to generate migration files based on schema changes
+- **Run migrations**: Run `bun run db:migrate` to apply migrations to your database
+
+## Mobile App repository
+
+The mobile app repository can be found at [https://github.com/CelyQ/watchly-rn](https://github.com/CelyQ/watchly-rn).
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
